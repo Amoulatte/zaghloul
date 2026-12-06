@@ -252,6 +252,32 @@ pre{overflow-x:auto;background:var(--card2);border-radius:12px;padding:10px;font
 .tst-r{font-size:13px;display:flex;gap:8px;padding:4px 0}.tst-r b{color:var(--seaD);font-weight:700;flex:none}.tst-r.f b{color:var(--bad)}
 .note{font-size:12px;color:var(--mute);text-align:center}
 ol.howto{margin:0;padding-inline-start:20px;display:grid;gap:8px}
+
+#vm{position:fixed;inset:0;z-index:70;background:radial-gradient(circle at 50% 30%,#24365E,#1B2A4A 55%,#121C36);color:#F5EFE6;display:flex;flex-direction:column;align-items:center;padding:calc(14px + env(safe-area-inset-top)) 22px calc(22px + env(safe-area-inset-bottom));overflow:hidden}
+#vm[hidden]{display:none}
+#vm::before{content:'';position:absolute;width:420px;height:420px;border-radius:50%;bottom:-180px;inset-inline-start:-160px;background:radial-gradient(circle,rgb(246 193 199/.28),transparent 65%);pointer-events:none}
+#vm::after{content:'';position:absolute;width:380px;height:380px;border-radius:50%;top:-150px;inset-inline-end:-140px;background:radial-gradient(circle,rgb(181 221 200/.22),transparent 65%);pointer-events:none}
+.vm-top{width:100%;max-width:520px;display:flex;align-items:center;justify-content:space-between;position:relative;z-index:1}
+.vm-x{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:rgb(255 255 255/.1);color:#F5EFE6}
+.vm-orb{position:relative;z-index:1;width:210px;height:210px;margin-top:8vh;border-radius:50%;display:grid;place-items:center}
+.vm-orb .core{width:150px;height:150px;border-radius:50%;background:#1B2A4A;box-shadow:0 0 0 2px #C9A46A,0 20px 60px -10px rgb(0 0 0/.6);display:grid;place-items:center;color:#F5EFE6;transition:transform .3s}
+.vm-orb .core svg{width:96px;height:96px}
+.vm-orb .ring{position:absolute;inset:0;border-radius:50%;border:2px solid #C9A46A;opacity:0}
+.vm-orb.listening .ring{border-color:#B5DDC8;animation:vmr 1.6s ease-out infinite}.vm-orb.listening .r2{animation-delay:.8s}
+.vm-orb.listening .core{box-shadow:0 0 0 3px #B5DDC8,0 0 60px 6px rgb(181 221 200/.35)}
+.vm-orb.speaking .ring{border-color:#F6C1C7;animation:vmr 1.1s ease-out infinite}.vm-orb.speaking .r2{animation-delay:.55s}
+.vm-orb.speaking .core{animation:vms .9s ease-in-out infinite;box-shadow:0 0 0 3px #F6C1C7,0 0 60px 6px rgb(246 193 199/.35)}
+.vm-orb.thinking .core{box-shadow:0 0 0 3px #C9A46A,0 0 50px 4px rgb(201 164 106/.35);animation:vms 1.6s ease-in-out infinite}
+.vm-orb.starting .core{opacity:.8}
+@keyframes vmr{0%{transform:scale(.72);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+@keyframes vms{50%{transform:scale(1.06)}}
+.vm-label{position:relative;z-index:1;margin-top:22px;font-size:18px;font-weight:600;text-align:center}
+.vm-cap{position:relative;z-index:1;width:100%;max-width:480px;margin-top:22px;display:grid;gap:10px;flex:1;overflow:auto;align-content:start}
+.vm-cap .you{justify-self:end;background:rgb(255 255 255/.12);border-radius:18px;padding:10px 14px;font-size:16px}
+.vm-cap .him{justify-self:start;background:rgb(255 255 255/.06);border:1px solid rgb(201 164 106/.35);border-radius:18px;padding:12px 15px;font-size:16px;line-height:1.7;white-space:pre-wrap}
+.vm-cap .him.mute{color:#A8B0C4;font-size:14px}
+.vm-bot{position:relative;z-index:1;margin-top:12px}
+
 @media (max-width:360px){main{padding-inline:12px}.tab{font-size:11px}}
 </style>
 </head>
@@ -267,6 +293,7 @@ ol.howto{margin:0;padding-inline-start:20px;display:grid;gap:8px}
 <div id="fab"></div>
 <div id="composer"></div>
 <div class="sheet" id="sheet" hidden><div class="scrim" data-act="closeSheet"></div><div class="panel" role="dialog" aria-modal="true"><div class="grab"></div><div id="sheetBody"></div></div></div>
+<div id="vm" hidden role="dialog" aria-modal="true" aria-label="Voice mode"></div>
 <div id="toast" aria-live="polite"></div>
 <script>
 const Core=(()=>{
@@ -474,7 +501,7 @@ function generatePlan(state,date,opts={},evs=[],now=new Date()){
 }
 
 const DIG='٠١٢٣٤٥٦٧٨٩',DAYN=[[0,['الاحد','sunday']],[1,['الاثنين','monday']],[2,['الثلاثاء','الثلاثا','tuesday']],[3,['الاربعاء','wednesday']],[4,['الخميس','thursday']],[5,['الجمعه','friday']],[6,['السبت','saturday']]];
-const PM=/^(مساء|مساءا|م|عصرا|العصر|عصر|ظهرا|الظهر|ظهر|ليلا|الليل|بالليل|pm|p\.m\.?)$/,AM=/^(صباحا|الصبح|صباح|ص|فجرا|am|a\.m\.?)$/;
+const PM=/^(مساء|مساءا|المسا|مسا|بالمسا|م|عصرا|العصر|عصر|ظهرا|الظهر|ظهر|ليلا|الليل|بالليل|pm|p\.m\.?)$/,AM=/^(صباحا|الصبح|صباح|ص|فجرا|am|a\.m\.?)$/;
 function parseQuick(text,today,now=new Date()){
   const s=String(text).replace(/[٠-٩]/g,d=>DIG.indexOf(d)).replace(/[ً-ْـ]/g,'');
   const n=s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
@@ -488,7 +515,7 @@ function parseQuick(text,today,now=new Date()){
   if(!date)for(const[d,names]of DAYN){const x=find(new RegExp('((يوم|on|كل)\\s+)?('+names.join('|')+')(?![\\u0621-\\u064Aa-z])'));if(x){if(/كل/.test(x[0]))recur='weekly';date=addDays(today,(d-dow(today)+7)%7);dayNamed=true;break}}
   if(m=find(/(لمده|لمدة|for)\s*(\d+)\s*(دقيقه|دقايق|دقائق|min|mins|minutes)/))dur=+m[2];
   else if(m=find(/(لمده|for)\s*(ساعتين|ساعه|(\d+)\s*(ساعات|hours?|ساعه))/))dur=m[2]==='ساعتين'?120:m[3]?+m[3]*60:60;
-  const re=/(الساعه|at|@)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*(صباحا|الصبح|صباح|فجرا|مساءا|مساء|عصرا|العصر|عصر|ظهرا|الظهر|ظهر|ليلا|الليل|بالليل|am|a\.m\.?|pm|p\.m\.?|ص|م)?(?=\s|$|[،,.!?؟])/g;
+  const re=/(الساعه|at|@)?\s*(\d{1,2})(?:[:.](\d{2}))?\s*(صباحا|الصبح|صباح|فجرا|مساءا|مساء|بالمسا|المسا|مسا|عصرا|العصر|عصر|ظهرا|الظهر|ظهر|ليلا|الليل|بالليل|am|a\.m\.?|pm|p\.m\.?|ص|م)?(?=\s|$|[،,.!?؟])/g;
   while(m=re.exec(n)){const h0=+m[2];if(h0>23)continue;if(!(m[1]||m[3]||m[4]))continue;
     let h=h0;const mer=m[4]||'';
     if(PM.test(mer)){if(h<12)h+=12}else if(AM.test(mer)){if(h===12)h=0}else if(!m[3]&&h>=1&&h<=7)h+=12;
@@ -697,6 +724,7 @@ function runTests(Core,buildEvents,defaultState){
   T('parse: "call mom tomorrow at 9am"',()=>{const r=Core.parseQuick('call mom tomorrow at 9am',today,now);return r.title==='call mom'&&r.date==='2026-12-07'&&r.time==='09:00'||JSON.stringify(r)});
   T('parse: "جيم بكرة الساعة ٧ مساء"',()=>{const r=Core.parseQuick('جيم بكرة الساعة ٧ مساء',today,now);return r.title==='جيم'&&r.time==='19:00'&&r.date==='2026-12-07'||JSON.stringify(r)});
   T('parse: "قراءة كل يوم 9:30 م"',()=>{const r=Core.parseQuick('قراءة كل يوم 9:30 م',today,now);return r.recur==='daily'&&r.time==='21:30'&&r.title==='قراءة'||JSON.stringify(r)});
+  T('parse Levantine: "ذكرني اتصل بأمي بكرا 7 المسا"',()=>{const r=Core.parseQuick('ذكرني اتصل بأمي بكرا 7 المسا',today,now);return r.title==='اتصل بأمي'&&r.time==='19:00'&&r.date==='2026-12-07'||JSON.stringify(r)});
   T('habit streak counts back from today',()=>Core.habitStreak({log:{'2026-12-06':1,'2026-12-05':1,'2026-12-04':1,'2026-12-02':1}},today)===3);
   T('unknown price never counts as free or cheap',()=>Core.filterEvents([{...evs[0],price:null}],{price:'free'},st(),now).length===0&&Core.filterEvents([{...evs[0],price:null}],{price:50},st(),now).length===0);
   T('live data: ongoing daytime exhibition lands on a weekend day',()=>{const z=live.find(e=>e.id==='zidane');return !!z&&z.date>=today&&Core.dow(z.date)>=5||JSON.stringify(z&&z.date)});
@@ -712,13 +740,14 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uidv=()=>Math.random().toString(36).slice(2,9);
 const today=()=>C.ds(new Date());
 const VT=document.documentElement.getAttribute('data-theme');
+let AI={key:'',model:'claude-sonnet-5-5'};try{Object.assign(AI,JSON.parse(localStorage.getItem('zaghloul.ai')||'{}'))}catch(e){}
 let STANDALONE=false,S,EV=[],EVI={},tab='today',DB=null,UID=null,SAMPLE=null,DICT=null,TTS=null,DL=null,busy=false,lastCards=[];
 const UI={cal:'week',calRef:null,calSel:null,disc:{when:'any',price:'any',cats:[],near:'any',radius:12,lang:'any',social:'',mode:'any',q:'',maxCommute:0,from:'',to:''},saved:false,plan:null,energy:'mid',ob:0,ntab:'all'};
 const L=(a,e)=>S&&S.profile.lang==='en'?e:a;
 const ar=()=>S.profile.lang!=='en';
 
 /* ---------- icons ---------- */
-const IP={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',check:'<path d="M5 12l4 4 10-10"/>',more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',car:'<path d="M5 15l1.6-5.2A2 2 0 0 1 8.5 8.4h7a2 2 0 0 1 1.9 1.4L19 15"/><rect x="3" y="15" width="18" height="4" rx="1.5"/><path d="M6 19v1.5M18 19v1.5"/>',bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',speaker:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',filter:'<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',chev:'<path d="M9 6l6 6-6 6"/>',go:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>',download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',play:'<path d="M8 5l11 7-11 7z"/>',pause:'<path d="M9 5v14M15 5v14"/>',stop:'<rect x="7" y="7" width="10" height="10" rx="2"/>',refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.3 4.6 4"/>',left:'<path d="M15 6l-6 6 6 6"/>'};
+const IP={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',compass:'<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',plus:'<path d="M12 5v14M5 12h14"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',check:'<path d="M5 12l4 4 10-10"/>',more:'<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>',pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',car:'<path d="M5 15l1.6-5.2A2 2 0 0 1 8.5 8.4h7a2 2 0 0 1 1.9 1.4L19 15"/><rect x="3" y="15" width="18" height="4" rx="1.5"/><path d="M6 19v1.5M18 19v1.5"/>',bookmark:'<path d="M6 3h12v18l-6-4-6 4z"/>',share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',speaker:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',filter:'<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/>',timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',chev:'<path d="M9 6l6 6-6 6"/>',go:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',grip:'<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01" stroke-width="3"/>',download:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',play:'<path d="M8 5l11 7-11 7z"/>',pause:'<path d="M9 5v14M15 5v14"/>',stop:'<rect x="7" y="7" width="10" height="10" rx="2"/>',refresh:'<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2.3 0 4 1.3 4.6 4"/>',left:'<path d="M15 6l-6 6 6 6"/>',wave:'<path d="M3 12h2M7 8v8M11 5v14M15 8v8M19 10v4M22 12h-1"/>',note:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/>'};
 const ic=(n,c='')=>`<svg class="i ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IP[n]||''}</svg>`;
 const BIRD=`<svg viewBox="0 0 64 64" aria-hidden="true"><g fill="currentColor"><ellipse cx="35" cy="39" rx="19.5" ry="15"/><circle cx="23" cy="25.5" r="10.5"/><path d="M51 43l11 3.5-11 3z"/></g><path d="M13.4 25l-7.4 3 7.4 2.1z" fill="#9E5D38"/><circle cx="20" cy="23" r="2.4" fill="#FCF9F4"/><circle cx="19.6" cy="23.1" r="1.2" fill="#1B2A4A"/><path d="M29 34c8-7 19-7 25 2-8 3-17 4-25-2z" fill="#B5DDC8" opacity=".6"/><path d="M24.5 15.5c-1.2-6 1.6-10.4 6-11.6 1 5.2-1.2 9.6-6 11.6z" fill="#B5DDC8"/><path d="M26.4 16.2c2.4-5.2 6.6-7.2 10.8-6.2-1.6 4.8-5.4 6.8-10.8 6.2z" fill="#F6C1C7"/><path d="M22.6 15.6c-3.2-4.2-3.2-8.6-1-11.8 3.2 3.2 3.6 7.6 1 11.8z" fill="#9E5D38"/><path d="M30 53.5v5M39 53.5v5" stroke="#9E5D38" stroke-width="2.4" stroke-linecap="round"/><circle cx="26.5" cy="30" r="2.3" fill="#F6C1C7" opacity=".85"/></svg>`;
 let wid=0;
@@ -874,7 +903,7 @@ function nextUp(now){const t=today(),m=C.nowMin(now),c=[];
   return c.sort((a,b)=>a.time.localeCompare(b.time))[0]}
 function taskRow(x){const late=x.date<today()&&!x.done;
   return`<div class="task ${x.done?'done':''}"><button class="ck" role="checkbox" aria-checked="${x.done}" data-act="toggleTask" data-id="${x.id}" aria-label="${L('إنجاز','Complete')}">${x.done?ic('check'):''}</button>
-  <div class="tt"><b>${esc(x.title)}</b><span class="small mute"><i class="pr ${x.priority||'mid'}"></i>${x.time?fmtT(x.time):L('بدون وقت','Anytime')}${x.dur?` · ${durL(x.dur)}`:''}${x.recur?` · ${x.recur==='daily'?L('يوميًا','daily'):L('أسبوعيًا','weekly')}`:''}${late?` · <span style="color:var(--bad)">${L('متأخرة','overdue')}</span>`:''}</span></div>
+  <div class="tt"><b>${esc(x.title)}</b>${x.noteId?`<button class="btn sm g" style="min-height:30px;margin:2px 0" data-act="playNote" data-id="${x.noteId}">${ic('play')}${L('شغّل المذكرة','Play note')}</button>`:''}<span class="small mute"><i class="pr ${x.priority||'mid'}"></i>${x.time?fmtT(x.time):L('بدون وقت','Anytime')}${x.dur?` · ${durL(x.dur)}`:''}${x.recur?` · ${x.recur==='daily'?L('يوميًا','daily'):L('أسبوعيًا','weekly')}`:''}${late?` · <span style="color:var(--bad)">${L('متأخرة','overdue')}</span>`:''}</span></div>
   <button class="ib2" data-act="taskMenu" data-id="${x.id}" aria-label="${L('خيارات','Options')}">${ic('more')}</button></div>`}
 function ring(p,col){const r=24,c=2*Math.PI*r;return`<svg viewBox="0 0 58 58"><circle cx="29" cy="29" r="${r}" fill="none" stroke="var(--line)" stroke-width="6"/><circle cx="29" cy="29" r="${r}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 29 29)"/><text x="29" y="33" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">${p}%</text></svg>`}
 function habitTile(h){const t=today(),on=!!h.log[t],st=C.habitStreak(h,t),pc=C.habitPct(h,t,7);
@@ -969,28 +998,31 @@ function evSheet(id){const e=EVI[id];if(!e)return'';const now=new Date(),r=C.sco
   </div>`}
 
 /* ---------- ZAGHLOUL CHAT ---------- */
-const CHIPS=()=>[L('خطط يومي','Plan my day'),L('فعاليات مجانية','Free events'),L('تقنية وذكاء اصطناعي','Tech & AI'),L('أنشطة قريبة مني','Near me'),L('أريد ألتقي بأشخاص','I want to meet people'),L('أضفها للتقويم','Add it to calendar'),L('عدّل خطتي','Change my plan')];
 function vChat(){
-  if(!S.chat.length)S.chat.push({role:'assistant',content:L(`هلا والله! أنا زغلول 🕊️ مساعدك اليومي.\nأقدر أرتب يومك، أضيف مهام وتذكيرات، وألقى لك فعاليات تناسبك في الدوحة — خصوصًا التقنية والمجانية.\nجرّب: «وش في فعاليات تقنية مجانية قريبة مني بعد الدوام؟»`,`Hey! I'm Zaghloul, your daily sidekick.\nI can plan your day, add tasks and reminders, and find events in Doha that suit you — especially tech and free ones.\nTry: “Any free tech events near me after work?”`),cards:[]});
-  return`<section class="zhead"><div class="av" style="color:#F5EFE6">${BIRD}</div><div style="flex:1"><b style="font-weight:600">${L('زغلول','Zaghloul')}</b><div class="small mute">${SAMPLE?L('متصل بالذكاء الاصطناعي','AI connected'):STANDALONE?L('على جهازك — يعمل بدون إنترنت','On your device — works offline'):L('الوضع الأساسي — يعمل بدون اتصال','Basic mode — works offline')}</div></div>
-  ${TTS?`<button class="ib2" data-act="ttsToggle" aria-pressed="${!!S.ttsOn}" aria-label="${L('قراءة الردود بصوت','Read replies aloud')}">${ic('speaker')}</button>`:''}
-  <button class="ib2" data-act="wake" aria-pressed="${V.mode==='wake'}" aria-label="${L('وضع «أوكي زغلول»','“OK Zaghloul” mode')}">${ic('people')}</button>
+  if(!S.chat.length)S.chat.push({role:'assistant',content:L(`هلا والله! أنا زغلول 🕊️ مدير يومك.\nكلّمني كتابة أو صوت: أرتب خطتك، أعطيك ملخص يومك وأسبوعك، أضيف وأعدّل وأنهي المهام، أسجّل مذكراتك الصوتية، وألقى لك فعاليات ونوادي تناسبك.\nجرّب: «وش خطتي اليوم؟» أو «ذكرني أرسل التقرير الخميس 4 العصر».`,`Hey! I’m Zaghloul, your day manager.\nTalk or type: I plan your day, summarise today and the week, add, move and finish tasks, keep voice notes, and find events and clubs for you.\nTry “What’s my plan today?” or “Remind me to send the report Thursday 4pm”.`),cards:[]});
+  if(S.lastBrief!==today()){S.lastBrief=today();S.chat.push({role:'assistant',content:summaryText('today'),cards:[]});save()}
+  const status=SAMPLE?L('ذكاء Claude متصل','Claude AI connected'):aiKey()?L('ذكاء Claude عبر مفتاحك','Claude AI via your key'):STANDALONE?L('ذكاء محلي على جهازك — يعمل بدون إنترنت','On-device assistant — works offline'):L('الوضع الأساسي','Basic mode');
+  return`<section class="zhead"><div class="av">${BIRD}</div><div style="flex:1"><b style="font-weight:700">${L('زغلول','Zaghloul')}</b><div class="small mute">${status}</div></div>
+  ${TTS?`<button class="ib2" data-act="ttsToggle" aria-pressed="${!!S.ttsOn}" aria-label="${L('قراءة كل الردود بصوت','Read every reply aloud')}">${ic('speaker')}</button>`:''}
+  <button class="ib2" data-act="convo" aria-pressed="${V.mode==='loop'}" aria-label="${L('محادثة صوتية','Voice conversation')}">${ic('wave')}</button>
   <button class="ib2" data-act="clearChat" aria-label="${L('محادثة جديدة','New chat')}">${ic('refresh')}</button></section>
   <div id="vbar">${vbarHTML()}</div>
   <section class="chat" id="chat">${S.chat.map(msgHTML).join('')}${busy?`<div class="msg a typing" id="typing"><span></span><span></span><span></span></div>`:''}</section>`}
 function msgHTML(m,i){const cards=(m.cards||[]).filter(id=>EVI[id]);
-  return`<div class="msg ${m.role==='user'?'u':'a'}" data-i="${i}">${esc(m.content)}${cards.length?`<div class="cards">${cards.map(id=>evMini(EVI[id],`<div class="acts"><button class="btn sm g" data-act="addCal" data-id="${id}">${ic('cal')}${S.cal.some(c=>c.eventId===id)?L('في التقويم','In calendar'):L('أضف','Add')}</button></div>`)).join('')}</div>`:''}
-  ${m.role!=='user'&&TTS&&m.content?`<div class="acts"><button class="btn sm g" data-act="speak" data-i="${i}">${ic('speaker')}${L('استمع','Listen')}</button></div>`:''}</div>`}
+  const note=m.note?`<div class="row" style="gap:8px"><button class="ib2" style="${m.role==='user'?'background:rgb(255 255 255/.15);color:inherit':''}" data-act="playNote" data-id="${m.note.id}" aria-label="${L('تشغيل','Play')}">${ic('play')}</button><span>${L('مذكرة صوتية','Voice note')} · ${m.note.dur}${L(' ث','s')}</span></div>`:'';
+  return`<div class="msg ${m.role==='user'?'u':'a'}" data-i="${i}">${note}${esc(m.content)}${cards.length?`<div class="cards">${cards.map(id=>evMini(EVI[id],`<div class="acts"><button class="btn sm g" data-act="addCal" data-id="${id}">${ic('cal')}${S.cal.some(c=>c.eventId===id)?L('في التقويم','In calendar'):L('أضف','Add')}</button></div>`)).join('')}</div>`:''}${m.acts?`<div class="acts" style="flex-wrap:wrap">${m.acts.map(a=>`<button class="btn sm g" data-act="${a.act}" data-id="${a.id||''}">${esc(a.l)}</button>`).join('')}</div>`:''}${m.role!=='user'&&TTS&&m.content?`<div class="acts"><button class="btn sm g" data-act="speak" data-i="${i}">${ic('speaker')}${L('استمع','Listen')}</button></div>`:''}</div>`}
+const CHIPS=()=>[L('وش خطتي اليوم؟','What’s my plan today?'),L('ملخص الأسبوع','Week summary'),L('خطط يومي','Plan my day'),L('فعاليات مجانية','Free events'),L('نوادي ودورات','Clubs & courses'),L('أريد ألتقي بأشخاص','Meet people'),L('ابدأ تركيز 25 دقيقة','Focus 25 min')];
 function composerHTML(){return`<div class="composer"><div class="in"><div class="chips">${CHIPS().map(c=>`<button class="chip" data-act="chip">${esc(c)}</button>`).join('')}</div>
-  <form data-form="chat"><textarea id="cin" rows="1" placeholder="${L('اكتب لزغلول أو استخدم الميكروفون…','Message Zaghloul or use the mic…')}" aria-label="${L('رسالة','Message')}"></textarea>
-  <button type="button" class="ib2 ${V.mode==='ptt'?'rec':''}" id="micb" data-act="mic" aria-label="${L('اضغط وتكلم','Tap to talk')}">${ic('mic')}</button>
+  <form data-form="chat"><button type="button" class="ib2 ${VN.rec?'rec':''}" id="noteb" data-act="recNote" aria-label="${L('مذكرة صوتية','Voice note')}">${VN.rec?ic('stop'):ic('note')}</button>
+  <textarea id="cin" rows="1" placeholder="${VN.rec?L('جاري تسجيل المذكرة…','Recording note…'):L('اكتب لزغلول أو تكلم…','Message or talk to Zaghloul…')}" aria-label="${L('رسالة','Message')}"></textarea>
+  <button type="button" class="ib2 ${V.state==='listening'||V.state==='starting'?'rec':''}" id="micb" data-act="mic" aria-label="${L('اضغط وتكلم','Tap to talk')}">${ic('mic')}</button>
   <button class="ib2" style="background:var(--pri);color:var(--onpri)" aria-label="${L('إرسال','Send')}">${ic('send','flip')}</button></form></div></div>`}
 function sysPrompt(){const p=S.profile,t=today(),now=new Date();
   const ctx={today:t,weekday:fmtD(t,{weekday:'long'}),time:C.mt(C.nowMin(now)),home_area:areaL(p.home.area),work_area:areaL(p.work.area),workplace:p.work.label,work_days:p.workDays.map(d=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]),work_hours:p.workStart+'-'+p.workEnd,transport:p.car?'private car':'no car',budget:p.budget==='free'?'free preferred':p.budget==='low'?'free or low-cost (QAR)':'any',interests:p.interests,
     open_tasks:S.tasks.filter(x=>!x.done).slice(0,15).map(x=>({id:x.id,title:x.title,date:x.date,time:x.time})),
     saved_events:Object.entries(S.saved).map(([id,s])=>EVI[id]?{id,title:EVI[id].title.en,date:EVI[id].date,status:s}:null).filter(Boolean)};
   return`You are زغلول (Zaghloul), a personal daily-life assistant for someone living in Doha, Qatar. Personality: helpful, positive, practical, organized, respectful, slightly playful, never annoying. Reply in the user's language; for Arabic use natural friendly Gulf-leaning Arabic. Be concise and actionable: offer 2–4 strong options, not long lists. Ask a follow-up question only when truly needed (budget, area, alone vs meeting people, activity type).
-Rules: Only mention events returned by the search_events tool and clubs/courses returned by search_clubs — never invent events, prices or venues. Prices are in QAR. Use tools to create, move, complete or list tasks, add events to the calendar, set event status and estimate drives. Dates are YYYY-MM-DD, times HH:MM 24h, Qatar time. Avoid suggesting events that clash with work hours or tasks (tools report conflicts). If a drive is long (>40 min) say so politely and suggest a closer alternative. Never state the user's exact home or work address — only approximate areas. Plain text only, no markdown tables or headings; short lines are fine.
+Rules: Only mention events returned by the search_events tool and clubs/courses returned by search_clubs — never invent events, prices or venues. Prices are in QAR. Use tools to create, move, complete or list tasks, add events to the calendar, set event status and estimate drives. Dates are YYYY-MM-DD, times HH:MM 24h, Qatar time. Avoid suggesting events that clash with work hours or tasks (tools report conflicts). If a drive is long (>40 min) say so politely and suggest a closer alternative. Never state the user's exact home or work address — only approximate areas. Plain text only, no markdown tables or headings; short lines are fine. You are the user’s day manager: when asked about plans, call summarize_plans; act through tools rather than telling the user to do it; confirm what you changed in one short line. Replies may be read aloud, so keep them short and natural.
 Context: ${JSON.stringify(ctx)}`}
 function evBrief(x){const{e,r}=x;return{id:e.id,title:e.title.en,title_ar:e.title.ar,date:e.date,start:e.start,end:e.end,area:AREAS[e.area]?AREAS[e.area].en:'Online',price_qar:e.price,registration_required:e.reg,tags:e.tags,social:e.social,match_score:r.score,why:r.why.map(w=>w.k+(w.v?':'+w.v:'')),drive_min:r.commute.min,from:r.origin,conflicts:r.conflicts.map(c=>c.kind==='work'?'work hours':c.title)}}
 function makeTools(msg){const add=id=>{if(!msg.cards.includes(id)&&msg.cards.length<4)msg.cards.push(id)};
@@ -1014,61 +1046,119 @@ function makeTools(msg){const add=id=>{if(!msg.cards.includes(id)&&msg.cards.len
   {name:'list_tasks',description:'List tasks, optionally for one date.',inputSchema:{type:'object',properties:{date:{type:'string'}}},execute:a=>S.tasks.filter(x=>!a.date||x.date===a.date).slice(0,25)},
   {name:'get_day',description:'Get the schedule for a date: busy blocks and a suggested realistic plan.',inputSchema:{type:'object',properties:{date:{type:'string'},energy:{type:'string',enum:['low','mid','high']}},required:['date']},
    execute:a=>{const p=C.generatePlan(S,a.date,{energy:a.energy||UI.energy},EV,new Date());return{workday:C.isWorkday(S.profile,a.date),plan:p.blocks.map(b=>({start:C.mt(b.s),end:C.mt(b.e),what:typeof b.title==='object'?b.title.en:(PT[b.title]?PT[b.title][1]:b.title)})),could_not_fit:p.dropped.map(d=>PT[d.title]?PT[d.title][1]:d.title)}}},
+  {name:'summarize_plans',description:'Summary of the user’s plans: tasks, calendar, work hours, overdue items, habits left, suggested events. range: today | tomorrow | week.',inputSchema:{type:'object',properties:{range:{type:'string',enum:['today','tomorrow','week']}}},execute:a=>({summary:summaryText(a.range||'today')})},
+  {name:'add_calendar_item',description:'Add an appointment, meeting or personal block to the calendar.',inputSchema:{type:'object',properties:{title:{type:'string'},date:{type:'string'},start:{type:'string'},end:{type:'string'},kind:{type:'string',enum:['cal','meeting']}},required:['title','date','start']},
+   execute:a=>{const c={id:'c'+uidv(),title:a.title,date:a.date,start:a.start,end:a.end||C.mt(C.tm(a.start)+60),kind:a.kind||'cal'};S.cal.push(c);save();return{ok:true,item:c}}},
+  {name:'apply_day_plan',description:'Generate a realistic plan for today (energy low/mid/high) and put it on the calendar.',inputSchema:{type:'object',properties:{energy:{type:'string',enum:['low','mid','high']}}},
+   execute:a=>{UI.energy=a.energy||UI.energy;UI.plan=C.generatePlan(S,today(),{energy:UI.energy},EV,new Date());A.applyPlan();return{ok:true,blocks:UI.plan.blocks.map(b=>C.mt(b.s)+' '+(typeof b.title==='object'?b.title.en:(PT[b.title]?PT[b.title][1]:b.title)))}}},
+  {name:'log_habit',description:'Mark a habit done (or undone) for today, or create a new habit.',inputSchema:{type:'object',properties:{name:{type:'string'},done:{type:'boolean'},create:{type:'boolean'},remind:{type:'string'}},required:['name']},
+   execute:a=>{const t=today();let h=bestMatch(S.habits,x=>x.name,normA(a.name));if(!h&&a.create){h={id:'h'+uidv(),name:a.name,kind:'other',remind:a.remind||null,log:{}};S.habits.push(h)}if(!h)return{error:'habit not found',habits:S.habits.map(x=>x.name)};if(a.done!==false)h.log[t]=1;else delete h.log[t];save();return{ok:true,habit:h.name,streak:C.habitStreak(h,t)}}},
+  {name:'start_focus',description:'Start a focus (Pomodoro) session that mutes non-urgent notifications.',inputSchema:{type:'object',properties:{minutes:{type:'number'}}},
+   execute:a=>{const m=a.minutes||25;S.focus={len:m,brk:m>=50?10:5,running:true,phase:'work',end:Date.now()+m*60000};S.focusUntil=S.focus.end;save();return{ok:true,minutes:m}}},
+  {name:'open_screen',description:'Open a screen in the app.',inputSchema:{type:'object',properties:{screen:{type:'string',enum:['today','discover','calendar','profile','clubs']}},required:['screen']},
+   execute:a=>{setTimeout(()=>{if(a.screen==='clubs'){tab='discover';UI.dmode='clubs'}else tab=a.screen;render()},900);return{ok:true}}},
+  {name:'update_settings',description:'Change settings: language (ar|en), theme (auto|light|dark), budget (free|low|any), notification sound, work hours, sleep times (HH:MM).',inputSchema:{type:'object',properties:{language:{type:'string',enum:['ar','en']},theme:{type:'string',enum:['auto','light','dark']},budget:{type:'string',enum:['free','low','any']},sound:{type:'boolean'},workStart:{type:'string'},workEnd:{type:'string'},sleepStart:{type:'string'},sleepEnd:{type:'string'}}},
+   execute:a=>{const p=S.profile;if(a.language)p.lang=a.language;if(a.theme)p.theme=a.theme;if(a.budget)p.budget=a.budget;if(a.sound!=null)p.notif.sound=a.sound;['workStart','workEnd','sleepStart','sleepEnd'].forEach(k=>{if(a[k])p[k]=a[k]});save();setTimeout(render,600);return{ok:true}}},
+  {name:'list_notifications',description:'Latest notifications and the upcoming reminders.',inputSchema:{type:'object',properties:{}},execute:()=>({latest:S.notifs.slice(-8).map(n=>({title:n.title,body:n.body,read:n.read})),upcoming:C.buildSchedule(S,EV,new Date(),48).slice(0,10).map(x=>({type:x.type,at:x.at.toISOString(),title:notifText(x).title}))})},
   {name:'estimate_drive',description:'Estimate car drive time to an event from home or work at the event start time.',inputSchema:{type:'object',properties:{event_id:{type:'string'},from:{type:'string',enum:['home','work']}},required:['event_id','from']},
    execute:a=>{const e=EVI[a.event_id];if(!e)throw new Error('unknown event');const c=C.commute(S.profile[a.from],e,e.date,e.start,S.profile.car);return{...c,note:'approximate, no live traffic'}}}
   ]}
+const aiKey=()=>AI.key;
+function histFor(){const h=S.chat.filter(m=>m.content).slice(-14).map(m=>({role:m.role,content:m.content}));while(h.length&&h[0].role!=='user')h.shift();for(let i=h.length-1;i>0;i--)if(h[i].role===h[i-1].role){h[i-1].content+='\n'+h[i].content;h.splice(i,1)}return h}
+function showTyping(text){const el=$('#typing');if(el&&text&&text!=='Thinking...'){el.classList.remove('typing');el.textContent=text}}
+async function apiAgent(msg){const tools=makeTools(msg),msgs=histFor();
+  for(let step=0;step<8;step++){
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':aiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:AI.model||'claude-sonnet-5-5',max_tokens:1200,system:sysPrompt(),tools:tools.map(t=>({name:t.name,description:t.description,input_schema:t.inputSchema||{type:'object',properties:{}}})),messages:msgs})});
+    if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw{code:'api',status:r.status,message:m}}
+    const d=await r.json();msgs.push({role:'assistant',content:d.content});
+    const text=d.content.filter(c=>c.type==='text').map(c=>c.text).join('\n').trim();if(text){msg.content=text;showTyping(text)}
+    if(d.stop_reason!=='tool_use')return text;
+    const out=[];for(const c of d.content.filter(c=>c.type==='tool_use')){const t=tools.find(x=>x.name===c.name);let res;try{res=t?await t.execute(c.input||{}):{error:'unknown tool'}}catch(e){res={error:String(e&&e.message||e)}}out.push({type:'tool_result',tool_use_id:c.id,content:JSON.stringify(res).slice(0,9000)})}
+    msgs.push({role:'user',content:out});save();
+  }return msg.content}
 async function ask(text,opt={}){text=String(text).replace(WAKE,' ').trim();if(!text||busy)return;Snd.play('send');
   S.chat.push({role:'user',content:text});busy=true;render();
-  const msg={role:'assistant',content:'',cards:[]};
+  const msg={role:'assistant',content:'',cards:[]};S.chat.push(msg);
   try{
-    if(!SAMPLE)throw{code:'local'};
-    const hist=S.chat.filter(m=>m.content).slice(-12).map(m=>({role:m.role,content:m.content}));while(hist.length&&hist[0].role!=='user')hist.shift();for(let i=hist.length-1;i>0;i--)if(hist[i].role===hist[i-1].role){hist[i-1].content+='\n'+hist[i].content;hist.splice(i,1)}
-    const input=[{role:'user',content:sysPrompt()},{role:'assistant',content:'تمام، جاهز.'},...hist];
-    S.chat.push(msg);
-    const res=await SAMPLE(input,{tools:makeTools(msg),cache:false,onText:({text})=>{msg.content=text;const el=$('#typing');if(el&&text&&text!=='Thinking...'){el.classList.remove('typing');el.textContent=text}}});
-    msg.content=res.text||msg.content;
+    if(SAMPLE){const input=[{role:'user',content:sysPrompt()},{role:'assistant',content:'تمام، جاهز.'},...histFor()];
+      const res=await SAMPLE(input,{tools:makeTools(msg),cache:false,onText:({text})=>{msg.content=text;showTyping(text)}});msg.content=res.text||msg.content}
+    else if(aiKey()&&navigator.onLine!==false){await apiAgent(msg)}
+    else throw{code:'local'};
+    if(!msg.content)throw{code:'local'};
   }catch(e){
     if(e&&e.code==='not_granted')SAMPLE=null;
-    if(!S.chat.includes(msg))S.chat.push(msg);
     if(e&&e.code==='rate_limited')msg.content=L('زحمة طلبات شوي، جرّب بعد دقيقة.','Too many requests — try again in a minute.');
-    else{const r=localBrain(text);msg.content=r.text;msg.cards=r.cards||[]}
+    else{const r=localBrain(text);msg.content=r.text;msg.cards=r.cards||msg.cards;msg.acts=r.acts;
+      if(e&&e.code==='api')msg.content+=L(`\n\n(تعذّر الاتصال بـ Claude${e.status===401?': المفتاح غير صحيح':''} — رديت بالذكاء المحلي.)`,`\n\n(Couldn’t reach Claude${e.status===401?': invalid key':''} — answered on-device.)`)}
   }
   busy=false;lastCards=msg.cards.length?msg.cards:lastCards;save();render();
   Snd.play('notify');
-  if(TTS&&(S.ttsOn||(opt.voice&&S.profile.voice.reply))){if(V.mode!=='off'){try{await DICT.stop()}catch(e){}V.mode='off';renderVbar()}speak(msg.content)}
+  if(VM.on){VM.reply=msg.content;VM.phase=TTS?'speaking':'idle';renderVM()}
+  if(TTS&&(S.ttsOn||VM.on||(opt.voice&&S.profile.voice.reply)))await speakClean(msg.content);
 }
-function localBrain(text){const n=text.toLowerCase().replace(/[أإآ]/g,'ا');const t=today();
-  if(/ذكرني|ذكّرني|remind|اضف مهمه|اضف مهمة|add task|سجل مهمه/.test(n)){const r=C.parseQuick(text,t);const k=addTask({title:r.title,date:r.date,time:r.time,dur:r.dur||30,priority:r.priority,recur:r.recur});
-    return{text:L(`تم ✓ أضفت «${k.title}» ${dayL(k.date)}${k.time?` الساعة ${fmtT(k.time)}`:''}.${k.time?` بذكّرك قبلها بـ${S.profile.notif.taskLead} دقيقة.`:''}`,`Done ✓ Added “${k.title}” ${dayL(k.date)}${k.time?` at ${fmtT(k.time)}`:''}.${k.time?` I'll remind you ${S.profile.notif.taskLead} min before.`:''}`)}}
-  if(/اضفها|اضيفها|add it|ضيفها|حطها/.test(n)){const id=lastCards[0];if(!id)return{text:L('أي فعالية تقصد؟ اطلب مني اقتراحات أول.','Which event? Ask me for suggestions first.')};const r=addEventToCal(id,true);
-    return{text:r.conflicts.length?L(`أضفتها، بس انتبه تتعارض مع: ${r.conflicts.join('، ')}`,`Added, but it clashes with: ${r.conflicts.join(', ')}`):L(`أضفت «${evT(EVI[id])}» لتقويمك ✓ وبذكّرك قبلها بيوم وبثلاث ساعات وبساعة.`,`Added “${evT(EVI[id])}” ✓ I'll remind you 1 day, 3 hours and 1 hour before.`),cards:[id]}}
-  if(/خطط|خطه|خطة|plan|جدول|رتب يومي|عدل خطتي|عدّل خطتي|change my plan/.test(n)){UI.plan=C.generatePlan(S,t,{energy:UI.energy},EV,new Date());const nm=C.nowMin(new Date());
-    const b=UI.plan.blocks.filter(x=>x.e>nm&&!['work','break'].includes(x.kind)).slice(0,6);
-    return{text:L('هذي خطتك الواقعية لباقي اليوم:\n','Here is a realistic plan for the rest of today:\n')+b.map(x=>`• ${fmtT(C.mt(x.s))} — ${ptL(x.title)}`).join('\n')+L('\nتقدر تثبّتها في التقويم من صفحة «اليوم». إذا طاقتك منخفضة قلّي وأخففها.','\nYou can put it on your calendar from Today. Low energy? Tell me and I’ll lighten it.')}}
-  if(/نادي|نوادي|دوره|دورة|دورات|كورس|club|course|توستماستر|toastmaster|تدريب|training/.test(n)){const r=rankClubs().slice(0,3);
-    return{text:L('هذي أفضل النوادي والدورات لك:\n','Best clubs & courses for you:\n')+r.map((x,i)=>`${i+1}. ${ar()?x.c.t[0]:x.c.t[1]} — ${ar()?x.c.s[0]:x.c.s[1]}${x.next?L(` (القادم: ${dayL(x.next)})`,` (next: ${dayL(x.next)})`):''}`).join('\n')+L('\nتلقاها كلها في «اكتشف ← نوادي ودورات».','\nSee all in Discover → Clubs & courses.')}}
+const normA=s=>String(s).toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[ً-ْـ]/g,'');
+function bestMatch(list,getName,n){let best=null,bs=0;list.forEach(x=>{const words=normA(getName(x)).split(/\s+/).filter(w=>w.length>2);const sc=words.filter(w=>n.includes(w)).length/(words.length||1);if(sc>bs){bs=sc;best=x}});return bs>=.34?best:null}
+function dayRangeFrom(n){const t=today();if(/بكره|بكرا|غدا|tomorrow/.test(n))return['tomorrow',C.addDays(t,1),C.addDays(t,1)];if(/اسبوع|week/.test(n))return['week',t,C.addDays(t,6)];return['today',t,t]}
+function summaryText(kind){const t=today(),p=S.profile,[k,from,to]=kind==='week'?['week',t,C.addDays(t,6)]:kind==='tomorrow'?['tomorrow',C.addDays(t,1),C.addDays(t,1)]:['today',t,t];
+  const days=[];for(let d=from;d<=to;d=C.addDays(d,1))days.push(d);
+  const lines=[];let total=0;
+  days.forEach(d=>{const it=[];if(C.isWorkday(p,d)&&kind!=='week')it.push(`${fmtT(p.workStart)}–${fmtT(p.workEnd)} ${L('الدوام','work')}`);
+    S.tasks.filter(x=>x.date===d&&!x.done).sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')).forEach(x=>{it.push(`${x.time?fmtT(x.time)+' ':''}${x.title}${x.priority==='high'?L(' (مهم)',' (important)'):''}`);total++});
+    S.cal.filter(x=>x.date===d&&x.kind!=='plan').forEach(x=>it.push(`${fmtT(x.start)} ${x.title}`));
+    if(kind==='week'){if(it.length)lines.push(`${dayL(d)}: ${it.slice(0,4).join(' · ')}`)}else lines.push(...it.map(x=>'• '+x))});
+  const over=S.tasks.filter(x=>!x.done&&x.date&&x.date<t).length;
+  const hab=S.habits.filter(h=>!h.log[t]).map(h=>h.name);
+  const ev=C.recommend(EV,S,new Date(),{range:1,when:'range',from,to:kind==='week'?to:C.addDays(to,2),hideConflicts:true}).filter((x,i,arr)=>arr.findIndex(y=>y.e.id.split('@')[0]===x.e.id.split('@')[0])===i).slice(0,2);
+  const head=kind==='week'?L('ملخص أسبوعك:','Your week:'):kind==='tomorrow'?L(`بكرة (${dayL(from)}):`,`Tomorrow:`):L(`${new Date().getHours()<12?'صباح الخير':'هلا'}! يومك اليوم:`,`Here’s your day:`);
+  let s=head+'\n'+(lines.length?lines.join('\n'):L('لا شيء مجدول — يوم حر 🌿','Nothing scheduled — a free day 🌿'));
+  if(over)s+=L(`\n⚠️ عندك ${over} مهام متأخرة.`,`\n⚠️ ${over} overdue tasks.`);
+  if(kind==='today'&&hab.length)s+=L(`\nعادات باقية: ${hab.join('، ')}.`,`\nHabits left: ${hab.join(', ')}.`);
+  if(ev.length)s+=L(`\nمقترح: ${ev.map(x=>`${evT(x.e)} (${dayL(x.e.date)} ${fmtT(x.e.start)}، ${priceL(x.e)})`).join('؛ ')}.`,`\nSuggested: ${ev.map(x=>`${evT(x.e)} (${dayL(x.e.date)} ${fmtT(x.e.start)}, ${priceL(x.e)})`).join('; ')}.`);
+  return s}
+function localBrain(text){const n=normA(text),t=today();const open=S.tasks.filter(x=>!x.done);
+  const R=(ar_,en_,extra={})=>({text:L(ar_,en_),...extra});
+  if(/^(هلا|مرحبا|السلام|اهلا|hi|hello|hey)\b/.test(n)&&n.length<20)return R('هلا فيك! وش أقدر أسوي لك؟ أقدر أعطيك ملخص يومك، أضيف مهمة، أو ألقى لك فعالية.','Hey! Want your day summary, a new task, or an event idea?');
+  if(/(شكرا|مشكور|يعطيك العافيه|thank)/.test(n))return R('العفو! أنا موجود متى ما احتجتني 🕊️','Anytime! 🕊️');
+  if(/(ذكرني|ذكريني|ذكرلي|remind|اضف مهمه|ضيف مهمه|ضيفلي|حطلي|سجلي|سجل مهمه|add task|new task|مهمه جديده|لازم اسوي|لازم اعمل|بدي اعمل|بدي اتذكر)/.test(n)){const r=C.parseQuick(text,t);const k=addTask({title:r.title,date:r.date,time:r.time,dur:r.dur||30,priority:r.priority,recur:r.recur});
+    return R(`تم ✓ أضفت «${k.title}» ${dayL(k.date)}${k.time?` الساعة ${fmtT(k.time)}`:''}${k.recur?` (${k.recur==='daily'?'يوميًا':'أسبوعيًا'})`:''}.${k.time?` بذكّرك قبلها بـ${S.profile.notif.taskLead} دقيقة.`:''}`,`Done ✓ Added “${k.title}” ${dayL(k.date)}${k.time?` at ${fmtT(k.time)}`:''}.`,{acts:[{act:'taskMenuQuick',id:k.id,l:L('تعديل','Edit')}]})}
+  if(/(خلصت|خلصتها|عملت|عملتها|انجزت|انهيت|سويت|رحت|قريت|شربت|تمرنت|تم |خلاص من|done|finished|completed|complete)/.test(n)){const tk=bestMatch(open,x=>x.title,n);if(tk){setDone(tk,true);save();Snd.play('done');return R(`أحسنت! ✓ علّمت «${tk.title}» كمنجزة. باقي لك ${S.tasks.filter(x=>!x.done&&x.date===t).length} مهام اليوم.`,`Nice! ✓ “${tk.title}” is done.`)}
+    const hb=bestMatch(S.habits,h=>h.name,n);if(hb){hb.log[t]=1;save();Snd.play('done');return R(`ممتاز! سجلت «${hb.name}» اليوم — سلسلتك ${C.habitStreak(hb,t)} أيام 🔥`,`Great! Logged “${hb.name}” — ${C.habitStreak(hb,t)}-day streak 🔥`)}}
+  if(/(احذف|امسح|الغي|الغ |شيل|delete|remove|cancel)/.test(n)){const tk=bestMatch(S.tasks,x=>x.title,n);if(tk){S.tasks=S.tasks.filter(x=>x!==tk);save();return R(`حذفت «${tk.title}».`,`Deleted “${tk.title}”.`)}}
+  if(/(اجل|أجل|اجلها|اجله|انقل|نقلها|غير موعد|بدل موعد|حول|move|postpone|reschedule)/.test(n)){const tk=bestMatch(open,x=>x.title,n);if(tk){const r=C.parseQuick(text,t);tk.date=r.date;if(r.time)tk.time=r.time;save();return R(`نقلت «${tk.title}» إلى ${dayL(tk.date)}${tk.time?' '+fmtT(tk.time):''} ✓`,`Moved “${tk.title}” to ${dayL(tk.date)}${tk.time?' '+fmtT(tk.time):''} ✓`)}}
+  if(/(خطتي|خططي|ملخص|لخص|لخصلي|وش عندي|ايش عندي|شو عندي|شو في عندي|شو مواعيدي|شو برنامجي|شو خطتي|شو لازم اعمل|جدولي|برنامجي|مواعيدي|مهامي|summary|summarize|my plan|agenda|what.*(today|tomorrow|week)|schedule)/.test(n)&&!/خطط يومي|plan my day/.test(n)){const[k]=dayRangeFrom(n);return{text:summaryText(k)}}
+  if(/(خطط|رتب يومي|رتبلي|رتب لي|نظم يومي|نظملي|plan my day|عدل خطتي|change my plan|طاقتي)/.test(n)){if(/منخفض|تعبان|low|tired/.test(n))UI.energy='low';else if(/عالي|نشيط|high/.test(n))UI.energy='high';
+    UI.plan=C.generatePlan(S,t,{energy:UI.energy},EV,new Date());const nm=C.nowMin(new Date());const b=UI.plan.blocks.filter(x=>x.e>nm&&!['work','break'].includes(x.kind)).slice(0,7);
+    return{text:L('هذي خطة واقعية لباقي يومك:\n','A realistic plan for the rest of today:\n')+b.map(x=>`• ${fmtT(C.mt(x.s))} — ${ptL(x.title)}`).join('\n'),acts:[{act:'applyPlan',l:L('ثبّتها في التقويم','Put on calendar')},{act:'energyLow',l:L('طاقتي منخفضة','Low energy')}]}}
+  if(/(ركز|تركيز|بومودورو|focus|pomodoro)/.test(n)){const m=+(n.match(/(\d+)/)||[])[1]||25;S.focus={len:m,brk:m>=50?10:5,running:true,phase:'work',end:Date.now()+m*60000};S.focusUntil=S.focus.end;save();return R(`بدأت جلسة تركيز ${m} دقيقة وكتمت الإشعارات غير العاجلة. بالتوفيق! 💪`,`Started a ${m}-minute focus session. Non-urgent notifications muted.`)}
+  if(/(افتح|روح|ودني|اعرض|open|show|go to)/.test(n)){const map=[[/(تقويم|calendar)/,'calendar'],[/(اكتشف|فعاليات|discover|events)/,'discover'],[/(اليوم|today|الرئيسيه|home)/,'today'],[/(حسابي|اعدادات|settings|profile)/,'profile']];const hit=map.find(([re])=>re.test(n));if(hit){setTimeout(()=>{tab=hit[1];render()},600);return R('حاضر، فتحتها لك.','Opening it.')}}
+  if(/(عاده|عادة|habit)/.test(n)&&/(اضف|جديده|add|new)/.test(n)){const name=text.replace(/.*(عادة|عاده|habit)\s*(جديدة|جديده|new)?\s*/i,'').trim()||L('عادة جديدة','New habit');S.habits.push({id:'h'+uidv(),name,kind:'other',remind:null,log:{}});save();return R(`أضفت العادة «${name}» ✓`,`Added habit “${name}” ✓`)}
+  if(/(طقس|جو|حراره|weather)/.test(n)){const w=WX[new Date().getMonth()];return R(`متوسط هالشهر في الدوحة تقريبًا ${w[0]}° نهارًا و${w[1]}° ليلًا (تقدير موسمي، مو توقع مباشر).`,`This month in Doha averages about ${w[0]}° by day and ${w[1]}° at night (seasonal estimate).`)}
+  if(/(انجليزي|english)/.test(n)&&/(غير|حول|switch|change|language|لغه)/.test(n)){S.profile.lang='en';save();setTimeout(render,300);return{text:'Switched to English.'}}
+  if(/(عربي|arabic)/.test(n)&&/(غير|حول|switch|change|language|لغه)/.test(n)){S.profile.lang='ar';save();setTimeout(render,300);return{text:'تم، رجعنا للعربي.'}}
+  if(/(اضفها|اضيفها|add it|ضيفها|حطها)/.test(n)){const id=lastCards[0];if(!id)return R('أي فعالية تقصد؟ اطلب مني اقتراحات أول.','Which event? Ask me for suggestions first.');const r=addEventToCal(id,true);
+    return R(r.conflicts.length?`أضفتها، بس انتبه تتعارض مع: ${r.conflicts.join('، ')}`:`أضفت «${evT(EVI[id])}» لتقويمك ✓ وبذكّرك قبلها.`,r.conflicts.length?`Added, but it clashes with: ${r.conflicts.join(', ')}`:`Added “${evT(EVI[id])}” ✓`,{cards:[id]})}
+  if(/نادي|نوادي|دوره|دورات|كورس|club|course|توستماستر|toastmaster|تدريب|training/.test(n)){const r=rankClubs().slice(0,3);
+    return{text:L('أفضل النوادي والدورات لك:\n','Best clubs & courses for you:\n')+r.map((x,i)=>`${i+1}. ${ar()?x.c.t[0]:x.c.t[1]} — ${ar()?x.c.s[0]:x.c.s[1]}${x.next?L(` (القادم: ${dayL(x.next)})`,` (next: ${dayL(x.next)})`):''}`).join('\n'),acts:[{act:'gotoClubs',l:L('عرض الكل','See all')}]}}
   const f={cats:[],hideConflicts:true};let any=false;
   if(/مجان|free|ببلاش/.test(n)){f.price='free';any=true}
-  if(/تقني|tech|ذكاء|\bai\b|برمج|سيبر|cyber|data|بيانات|it\b/.test(n)){f.cats=['ai','it','prog','cyber','data','startup'];any=true}
-  if(/رياض|sport|جيم|لياق|fitness|جري|run|padel|بادل/.test(n)){f.cats=['sports','fitness','outdoor'];any=true}
+  if(/تقني|tech|ذكاء|\bai\b|برمج|سيبر|cyber|data|بيانات/.test(n)){f.cats=['ai','it','prog','cyber','data','startup'];any=true}
+  if(/رياض|sport|جيم|لياق|fitness|جري|run|بادل/.test(n)){f.cats=['sports','fitness','outdoor'];any=true}
   if(/اكل|مطعم|food|طعام/.test(n)){f.cats=['food'];any=true}
-  if(/ثقاف|فن|culture|art|متحف|museum/.test(n)){f.cats=['culture','art','music'];any=true}
-  if(/ترفيه|fun|entertain|سينما|كوميدي/.test(n)){f.cats=['ent','music','food'];any=true}
-  if(/بعد الدوام|after work|عقب الدوام/.test(n)){f.when='afterwork';any=true}
-  else if(/ويكند|الويكند|weekend|الجمعه|السبت/.test(n)){f.when='weekend';any=true}
-  else if(/اليوم|الليله|today|tonight/.test(n)){f.when='today';any=true}
-  else if(/بكره|بكرا|tomorrow/.test(n)){f.when='tomorrow';any=true}
-  if(/قريب|near|جنبي|حولي/.test(n)){f.near=f.when==='afterwork'||/دوام|عمل|work/.test(n)?'work':'home';f.radius=12;any=true}
+  if(/ثقاف|فن|culture|art|متحف|museum|معرض/.test(n)){f.cats=['culture','art','music'];any=true}
+  if(/ترفيه|fun|entertain|طلعه|وناسه/.test(n)){f.cats=['ent','music','food','family'];any=true}
+  if(/بعد الدوام|after work/.test(n)){f.when='afterwork';any=true}else if(/ويكند|الويكند|weekend|الجمعه|السبت/.test(n)){f.when='weekend';any=true}else if(/اليوم|الليله|today|tonight/.test(n)){f.when='today';any=true}else if(/بكره|بكرا|tomorrow/.test(n)){f.when='tomorrow';any=true}
+  if(/قريب|near|جنبي|حولي/.test(n)){f.near=f.when==='afterwork'||/دوام|عمل|work/.test(n)?'work':'home';f.radius=14;any=true}
   if(/التقي|ناس|اشخاص|اتعرف|meet|people|اصدقاء|friends/.test(n)){f.social='meet';any=true}
-  if(any||/فعالي|نشاط|event|activit|وش في|ايش في|شو في|اطلع|طلعه/.test(n)){
-    let r=C.recommend(EV,S,new Date(),f);let relaxed=false;
+  if(any||/فعالي|نشاط|event|activit|وش في|ايش في|شو في|اطلع/.test(n)){let r=C.recommend(EV,S,new Date(),f);let relaxed=false;
     if(!r.length){delete f.near;delete f.when;r=C.recommend(EV,S,new Date(),f);relaxed=true}
-    r=r.slice(0,3);if(!r.length)return{text:L('ما لقيت شي مناسب حاليًا. أوسّع البحث لأي سعر؟','Nothing fits right now. Shall I widen to any price?')};
-    return{text:(relaxed?L('ما لقيت بنفس الشروط بالضبط، بس هذي أقرب الخيارات:','Nothing matched exactly, but these are closest:'):L(`لقيت لك ${r.length} خيارات تناسبك:`,`Found ${r.length} good options:`))+L(`\nأرشح لك «${evT(r[0].e)}»: ${whyLine(r[0].r)}.`,`\nMy pick: “${evT(r[0].e)}” — ${whyLine(r[0].r)}.`)+L('\nقل «أضفها للتقويم» وأضيفها لك.','\nSay “add it to calendar” and I’ll add it.'),cards:r.map(x=>x.e.id)}}
-  const tk=S.tasks.find(x=>!x.done&&x.title.split(/\s+/).filter(w=>w.length>2).some(w=>n.includes(w.toLowerCase())));
-  if(tk&&/اجل|أجل|انقل|غير|move|postpone|reschedule|بدل/.test(n)){const r=C.parseQuick(text,t);tk.date=r.date;if(r.time)tk.time=r.time;
-    return{text:L(`نقلت «${tk.title}» إلى ${dayL(tk.date)}${tk.time?' '+fmtT(tk.time):''} ✓`,`Moved “${tk.title}” to ${dayL(tk.date)}${tk.time?' '+fmtT(tk.time):''} ✓`)}}
-  return{text:L('أقدر أساعدك في:\n• «ذكرني …» لإضافة مهمة بوقتها\n• «خطط يومي» لخطة واقعية\n• «فعاليات مجانية بعد الدوام» أو «أنشطة قريبة مني»\n• «أريد ألتقي بأشخاص»','I can help with:\n• “Remind me …” to add a task\n• “Plan my day”\n• “Free events after work” or “near me”\n• “I want to meet people”')}}
+    const seen=new Set();r=r.filter(x=>{const b=x.e.id.split('@')[0];if(seen.has(b))return false;seen.add(b);return true}).slice(0,3);
+    if(!r.length)return R('ما لقيت شي مناسب حاليًا. أوسّع البحث لأي سعر؟','Nothing fits right now. Widen to any price?');
+    return{text:(relaxed?L('ما لقيت بنفس الشروط، بس هذي أقرب الخيارات:','Nothing exact, but closest options:'):L(`لقيت لك ${r.length} خيارات:`,`Found ${r.length} options:`))+L(`\nأرشح «${evT(r[0].e)}»: ${whyLine(r[0].r)}.`,`\nMy pick: “${evT(r[0].e)}” — ${whyLine(r[0].r)}.`),cards:r.map(x=>x.e.id)}}
+  const tk=bestMatch(open,x=>x.title,n);if(tk)return R(`تقصد «${tk.title}»؟ (${dayL(tk.date)}${tk.time?' '+fmtT(tk.time):''}) — قل «خلصت» أو «أجلها لبكرة» أو «احذفها».`,`Do you mean “${tk.title}”? Say done, move it, or delete it.`);
+  if(text.length>8&&!/[؟?]$/.test(text.trim())){const r=C.parseQuick(text,t);if(r.time||/(بكره|بكرا|اليوم|الخميس|الاحد|الاثنين|الثلاثاء|الاربعاء|الجمعه|السبت|tomorrow|today)/.test(n)){const k=addTask({title:r.title,date:r.date,time:r.time,dur:r.dur||30,priority:r.priority,recur:r.recur});return R(`سجلتها كمهمة: «${k.title}» ${dayL(k.date)}${k.time?' '+fmtT(k.time):''} ✓`,`Saved as a task: “${k.title}” ${dayL(k.date)}${k.time?' '+fmtT(k.time):''} ✓`)}}
+  return R('أقدر أساعدك في:\n• «وش خطتي اليوم/بكرة/هالأسبوع؟»\n• «ذكرني …» أو «أجّل … لبكرة» أو «خلصت …»\n• «خطط يومي» و«ابدأ تركيز 25 دقيقة»\n• «فعاليات مجانية بعد الدوام» و«نوادي ودورات»\n• زر 🎙 للمذكرات الصوتية'+(STANDALONE&&!aiKey()?'\nللمحادثة الحرة الكاملة: أضف مفتاح Claude من حسابي ← الذكاء الاصطناعي.':''),'I can help with:\n• “What’s my plan today/tomorrow/this week?”\n• “Remind me …”, “move … to tomorrow”, “done …”\n• “Plan my day”, “focus 25 minutes”\n• “Free events after work”, “clubs & courses”\n• the note button for voice notes'+(STANDALONE&&!aiKey()?'\nFor full free conversation, add a Claude key in Profile → AI.':''))}
+
 async function speak(text){if(!TTS)return;try{await TTS.speak(String(text).slice(0,1900),{language:/[؀-ۿ]/.test(text)?'ar':'en'})}catch(e){if(e&&e.code==='not_granted'){TTS=null;render()}}}
 
 /* ---------- CALENDAR ---------- */
@@ -1144,10 +1234,16 @@ function vProfile(){const p=S.profile,N=p.notif;const DN=[0,1,2,3,4,5,6].map(i=>
    <label class="f">${L('استيراد بيانات (الصق JSON من نسخة أخرى)','Import data (paste JSON from another copy)')}<textarea id="impTxt" placeholder="{ &quot;v&quot;: 1, … }"></textarea></label>
    <button class="btn g" data-act="importData">${ic('download')}${L('استيراد','Import')}</button>
    <button class="btn w" style="color:var(--bad)" data-act="askDelete">${ic('trash')}${L('حذف كل بياناتي','Delete all my data')}</button>`)}
+  ${det('spark',L('الذكاء الاصطناعي','AI assistant'),`
+   <p class="small" style="margin:0">${SAMPLE?L('داخل Claude: زغلول يستخدم ذكاء Claude تلقائيًا ✓','Inside Claude: Zaghloul uses Claude automatically ✓'):L('في النسخة المستقلة يفهم زغلول الأوامر اليومية بذكاء محلي. للمحادثة الحرة الكاملة أضف مفتاح Claude API من console.anthropic.com — يُحفظ على هذا الجهاز فقط والاستخدام مدفوع حسب الاستهلاك.','In the standalone app Zaghloul handles everyday commands on-device. For full free conversation, add a Claude API key from console.anthropic.com — stored on this device only; usage is billed.')}</p>
+   ${SAMPLE?'':`<label class="f">${L('مفتاح Claude API','Claude API key')}<input type="text" id="aiKey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" value="${esc(AI.key)}"></label>
+   <label class="f">${L('النموذج','Model')}<select id="aiModel">${[['claude-sonnet-5-5','Claude Sonnet 5.5'],['claude-haiku-5-5','Claude Haiku 5.5 — '+L('أسرع وأرخص','faster, cheaper')],['claude-opus-5-5','Claude Opus 5.5']].map(([v,l])=>`<option value="${v}" ${AI.model===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <div class="grid2"><button class="btn p" data-act="aiSave">${L('حفظ','Save')}</button><button class="btn g" data-act="aiTest">${L('اختبار','Test')}</button></div><div class="small mute" id="aiOut"></div>`}`)}
   ${det('mic',L('الصوت و«أوكي زغلول»','Voice & “OK Zaghloul”'),`
    <p class="small" style="margin:0">${L('اضغط زر الميكروفون وتكلم، أو فعّل وضع «أوكي زغلول»: يبقى زغلول يسمع وأنت فاتح التطبيق، وأي جملة تبدأ بـ «أوكي زغلول» ينفذها.','Tap the mic and talk, or turn on “OK Zaghloul” mode: Zaghloul keeps listening while the app is open and acts on anything that starts with “OK Zaghloul”.')}</p>
+   ${sw('profile.voice.wake',S.profile.voice.wake,L('في المحادثة الصوتية: أنفذ فقط ما يبدأ بـ «أوكي زغلول»','In voice chat: act only on “OK Zaghloul …”'),L('أطفئه لتكلمني مباشرة بدون كلمة نداء','Turn off to talk without a wake word'))}
    ${sw('profile.voice.reply',S.profile.voice.reply,L('يرد عليك بصوت بعد الأوامر الصوتية','Reply out loud after voice commands'),TTS?'':L('القراءة الصوتية غير متاحة في هذا المتصفح','Voice replies aren’t available in this browser'))}
-   <div class="small" style="background:var(--skyT);color:var(--skyD);border-radius:12px;padding:10px">${DICT?L('الإدخال الصوتي المباشر متاح هنا ✓','Live voice input is available here ✓'):L('على iPhone: الإملاء المباشر غير متاح داخل الصفحة، فاستخدم زر 🎙 في لوحة مفاتيح iPhone وقل «أوكي زغلول …» — زغلول يفهم الأمر ويتجاهل كلمة النداء.','On iPhone, live in-page dictation isn’t available: use the 🎙 key on the iPhone keyboard and say “OK Zaghloul …” — Zaghloul understands the command and ignores the wake words.')}</div>`)}
+   <div class="small" style="background:var(--skyT);color:var(--skyD);border-radius:12px;padding:10px">${ENG?L('الإدخال الصوتي المباشر متاح هنا ✓ (إذا ما اشتغل، فعّل Siri والإملاء من إعدادات iPhone)','Live voice input is available here ✓ (if it fails, enable Siri & Dictation in iPhone Settings)'):L('على iPhone: الإملاء المباشر غير متاح داخل الصفحة، فاستخدم زر 🎙 في لوحة مفاتيح iPhone وقل «أوكي زغلول …» — زغلول يفهم الأمر ويتجاهل كلمة النداء.','On iPhone, live in-page dictation isn’t available: use the 🎙 key on the iPhone keyboard and say “OK Zaghloul …” — Zaghloul understands the command and ignores the wake words.')}</div>`)}
   ${det('download',L('ثبّته على iPhone','Install on iPhone'),`
    <ol class="howto small"><li>${L('افتح رابط زغلول في Safari وسجّل دخولك في claude.ai.','Open Zaghloul’s link in Safari and sign in to claude.ai.')}</li><li>${L('اضغط زر المشاركة ⎋ أسفل الشاشة.','Tap the Share button at the bottom.')}</li><li>${L('اختر «إضافة إلى الشاشة الرئيسية» ثم سمّه «زغلول».','Choose “Add to Home Screen”, name it “Zaghloul”.')}</li><li>${L('يفتح من الشاشة الرئيسية كتطبيق بملء الشاشة.','It opens full-screen from your Home Screen like an app.')}</li></ol>
    <p class="small mute" style="margin:0">${L('ملف .apk خاص بأندرويد ولا يعمل على iPhone. تطبيق iPhone أصلي (.ipa) يحتاج حساب Apple Developer ونشره عبر TestFlight أو App Store.','An .apk is for Android and won’t run on iPhone. A native iPhone app (.ipa) needs an Apple Developer account and TestFlight/App Store.')}</p>`)}
@@ -1275,26 +1371,101 @@ const Snd={ctx:null,master:null,
     else this.tone(720,0,.12,'sine',.06)}catch(e){}}};
 document.addEventListener('pointerdown',()=>Snd.unlock(),{passive:true});
 
-/* ---------- voice: push-to-talk + “OK Zaghloul” ---------- */
+/* ---------- voice: talk / conversation / “OK Zaghloul” ---------- */
 const WAKE=/(?:^|\s)(?:اوكي|أوكي|اوكى|أوكى|okay|ok|o\.k\.?|يا|هاي|hey|hi)\s*(?:زغلول|زغلوول|زقلول|zaghloul|zaghlool|zaghlul|zaglol|zaghlol)[\s،,.!:؟?]*/i;
-const V={mode:'off',buf:'',armed:false,armT:0,live:''};
-function vbarHTML(){if(V.mode==='off')return'';const t=V.mode==='wake'?(V.armed?L('أسمعك… تفضّل','Listening… go ahead'):L('قل «أوكي زغلول» ثم طلبك','Say “OK Zaghloul” then your request')):L('أسمعك… اضغط الميكروفون للإرسال','Listening… tap the mic to send');
-  return`<div class="vbar" style="margin-top:10px"><span class="pulse"></span><div style="flex:1"><b>${t}</b>${V.live?`<div class="small" style="opacity:.8">${esc(V.live)}</div>`:''}</div><button class="btn sm" style="background:#F5EFE6;color:#1B2A4A" data-act="voiceStop">${L('إيقاف','Stop')}</button></div>`}
-function renderVbar(){const b=$('#vbar');if(b)b.innerHTML=vbarHTML();const m=$('#micb');if(m)m.classList.toggle('rec',V.mode==='ptt');const w=document.querySelector('[data-act=wake]');if(w)w.setAttribute('aria-pressed',V.mode==='wake')}
-function voiceFallback(){if(tab!=='z'){tab='z';render()}const c=$('#cin');if(c){c.focus();c.placeholder=L('اضغط 🎙 في لوحة المفاتيح وتكلم…','Tap 🎙 on the keyboard and speak…')}
-  toast(L('تكلم عبر لوحة المفاتيح','Speak with the keyboard'),L('اضغط زر 🎙 في لوحة مفاتيح iPhone. تقدر تبدأ بـ «أوكي زغلول».','Tap 🎙 on the iPhone keyboard. You can start with “OK Zaghloul”.'))}
-function startVoice(mode){if(!DICT){voiceFallback();return}
-  V.mode=mode;V.buf='';V.armed=false;V.live='';
-  DICT.start().catch(e=>{V.mode='off';renderVbar();if(e&&e.code==='not_granted'){DICT=null;render();voiceFallback()}});
-  Snd.play('listen',true);renderVbar()}
-async function stopVoice(){const m=V.mode;try{await DICT.stop()}catch(e){}if(m==='ptt'){const t=V.buf.trim();V.mode='off';V.buf='';renderVbar();if(t){const c=$('#cin');if(c)c.value='';ask(t,{voice:true})}}else{V.mode='off';renderVbar()}Snd.play('stop',true)}
-function onVoiceFinal(text){
-  if(V.mode==='ptt'){V.buf+=(V.buf?' ':'')+text;const c=$('#cin');if(c)c.value=V.buf;return}
-  if(V.mode!=='wake')return;
-  const m=WAKE.exec(text);
-  if(m){const cmd=text.slice(m.index+m[0].length).trim();Snd.play('listen',true);if(cmd.length>1)runVoiceCmd(cmd);else{V.armed=true;V.armT=Date.now();renderVbar()}}
-  else if(V.armed&&Date.now()-V.armT<12000){V.armed=false;runVoiceCmd(text)}}
-function runVoiceCmd(cmd){V.live='';if(tab!=='z'){tab='z';render()}else renderVbar();ask(cmd,{voice:true})}
+const V={mode:'off',state:'idle',buf:'',live:'',timer:null,wd:null,needTap:false,fails:0};
+let ENG=null;
+function engCap(d){const h={};d.onPartial(({text})=>h.p&&h.p(text||''));d.onFinal(({text})=>h.f&&h.f(text||''));
+  d.onState(({state,reason})=>{if(state==='listening')h.s&&h.s();else if(state==='idle')h.e&&h.e(reason)});
+  return{kind:'cap',continuous:true,on(o){Object.assign(h,o)},start:()=>d.start(),stop:()=>d.stop().catch(()=>{})}}
+function engWeb(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;const h={};let rec=null;
+  return{kind:'web',continuous:false,on(o){Object.assign(h,o)},
+   start(){return new Promise((res,rej)=>{let started=false;try{rec=new R();rec.lang=S.profile.lang==='en'?'en-US':'ar-SA';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+     rec.onstart=()=>{started=true;h.s&&h.s();res()};rec.onaudiostart=()=>{if(!started){started=true;h.s&&h.s();res()}};
+     rec.onresult=e=>{let fin='',inter='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else inter+=r[0].transcript}if(inter)h.p&&h.p(inter);if(fin)h.f&&h.f(fin)};
+     rec.onerror=ev=>{h.err&&h.err(ev.error);if(!started)rej({code:/not-allowed|service-not-allowed/.test(ev.error)?'not_granted':ev.error})};
+     rec.onend=()=>{rec=null;h.e&&h.e('end');if(!started)rej({code:'ended'})};rec.start()}catch(e){rej({code:'unavailable'})}})},
+   stop(){return new Promise(r=>{if(!rec)return r();const x=rec;rec=null;x.onend=()=>{h.e&&h.e('stopped');r()};try{x.stop()}catch(e){r()}setTimeout(r,1200)})}}}
+function bindEng(){if(!ENG)return;ENG.on({
+  s:()=>{clearTimeout(V.wd);V.state='listening';V.fails=0;Snd.play('listen',true);renderVbar()},
+  p:t=>{V.live=t;renderVbar()},
+  f:t=>{if(!t)return;V.buf+=(V.buf?' ':'')+t;V.live='';renderVbar();if(ENG.continuous){clearTimeout(V.timer);V.timer=setTimeout(endUtterance,1500)}},
+  e:()=>{if(V.state==='listening'||V.state==='starting'){V.state='idle';clearTimeout(V.wd);if(V.buf.trim()||!ENG.continuous)endUtterance();else{V.mode='off';renderVbar()}}},
+  err:code=>{if(code==='network')toast(L('التعرف على الصوت يحتاج إنترنت','Speech recognition needs internet'),L('جرّب لوحة المفاتيح 🎙 أو مذكرة صوتية','Try the keyboard 🎙 or a voice note'));if(code==='audio-capture')toast(L('ما قدرت أستخدم الميكروفون','Couldn’t use the microphone'))}})}
+function vbarHTML(){if(V.mode==='off'&&V.state!=='busy')return'';
+  let t;if(V.needTap)t=L('اضغط «تكلم» للمتابعة','Tap “Talk” to continue');else if(V.state==='starting')t=L('جاري تشغيل الميكروفون…','Starting the mic…');else if(V.state==='busy')t=L('زغلول يرد…','Zaghloul is replying…');
+  else if(V.mode==='loop')t=S.profile.voice.wake?L('قل «أوكي زغلول» ثم طلبك','Say “OK Zaghloul” then your request'):L('محادثة صوتية — تكلم وأنا أسمعك','Voice chat — I’m listening');
+  else t=ENG&&ENG.continuous?L('أسمعك… اضغط الميكروفون للإرسال','Listening… tap the mic to send'):L('أسمعك… ويرسل تلقائيًا لما توقف','Listening… sends when you pause');
+  return`<div class="vbar" style="margin-top:10px"><span class="pulse" style="${V.state==='listening'?'':'animation:none;opacity:.4'}"></span><div style="flex:1"><b>${t}</b>${V.live||V.buf?`<div class="small" style="opacity:.85">${esc(V.buf+' '+V.live)}</div>`:''}</div>
+   ${V.needTap?`<button class="btn sm" style="background:#C9A46A;color:#1B2A4A" data-act="tapTalk">${L('تكلم','Talk')}</button>`:''}<button class="btn sm" style="background:#F5EFE6;color:#1B2A4A" data-act="voiceStop">${L('إيقاف','Stop')}</button></div>`}
+function renderVbar(){if(VM.on)renderVM();const b=$('#vbar');if(b)b.innerHTML=vbarHTML();const m=$('#micb');if(m)m.classList.toggle('rec',V.state==='listening'||V.state==='starting');const w=document.querySelector('[data-act=convo]');if(w)w.setAttribute('aria-pressed',V.mode==='loop')}
+function voiceFallback(){if(tab!=='z'){tab='z';render()}const c=$('#cin');if(c){c.focus();c.placeholder=L('اضغط 🎙 في لوحة المفاتيح وتكلم…','Tap 🎙 on the keyboard and speak…')}}
+function voiceProblem(code){V.fails++;openS(()=>shH(L('الميكروفون ما اشتغل','The mic didn’t start'))+`<div class="stack"><p style="margin:0">${L('على iPhone جرّب هذي الخطوات:','On iPhone, try these:')}</p><ol class="howto">
+  <li>${L('الإعدادات ← عام ← لوحة المفاتيح: فعّل «الإملاء».','Settings → General → Keyboard: turn on Dictation.')}</li>
+  <li>${L('الإعدادات ← Siri: فعّل Siri (التعرف على الكلام في Safari يعتمد عليه).','Settings → Siri: turn Siri on (Safari speech recognition relies on it).')}</li>
+  <li>${L('الإعدادات ← التطبيقات ← Safari ← الميكروفون: «اسأل» أو «سماح».','Settings → Apps → Safari → Microphone: Ask or Allow.')}</li>
+  <li>${L('إذا ما زال لا يعمل من أيقونة الشاشة الرئيسية، افتح الرابط مرة في Safari نفسه واسمح للميكروفون.','If it still fails from the Home Screen icon, open the link once in Safari itself and allow the mic.')}</li></ol>
+  <p class="small mute" style="margin:0">${L('وبأي وقت: زر 🎙 في لوحة المفاتيح يكتب كلامك، وزر المذكرة يسجل صوتك.','Anytime: the keyboard 🎙 types what you say, and the note button records your voice.')}${code?` (${esc(code)})`:''}</p>
+  <div class="grid2"><button class="btn g" data-act="kbDictate">${L('استخدم لوحة المفاتيح','Use keyboard')}</button><button class="btn p" data-act="retryMic">${L('حاول مرة ثانية','Try again')}</button></div></div>`)}
+async function listen(mode){V.needTap=false;if(!ENG){voiceFallback();return}if(V.state==='listening'||V.state==='starting')return;
+  try{TTS&&TTS.stop&&TTS.stop()}catch(e){}
+  V.mode=mode;V.buf='';V.live='';V.state='starting';renderVbar();
+  clearTimeout(V.wd);V.wd=setTimeout(()=>{if(V.state==='starting'){V.state='idle';V.mode='off';try{ENG.stop()}catch(e){}renderVbar();voiceProblem('timeout')}},4500);
+  try{await ENG.start()}catch(e){clearTimeout(V.wd);if(V.state!=='starting')return;V.state='idle';const m=V.mode;V.mode='off';renderVbar();
+    if(e&&e.code==='no-speech'&&m==='loop'){V.mode='loop';return relisten()}
+    if(e&&e.code==='not_granted')toast(L('اسمح باستخدام الميكروفون','Allow the microphone'),L('الإعدادات ← Safari ← الميكروفون','Settings → Safari → Microphone'));else voiceProblem(e&&e.code)}}
+async function endUtterance(){clearTimeout(V.timer);if(V.state==='listening'||V.state==='starting'){V.state='stopping';await ENG.stop()}V.state='idle';
+  const t=V.buf.trim();V.buf='';V.live='';
+  if(V.mode==='off'){renderVbar();return}
+  if(!t){if(V.mode==='loop')return relisten();V.mode='off';renderVbar();toast(L('ما سمعتك','I didn’t catch that'),L('قرّب الجوال وجرب مرة ثانية','Hold the phone closer and try again'));return}
+  if(VM.on){VM.heard=t;VM.reply='';if(/^(خلص|خلاص|باي|مع السلامه|بس هيك|يعطيك العافيه|شكرا خلص|stop|bye|goodbye|that's all)[\s.!،]*$/.test(normA(t)))return closeVoiceMode(L('تمام، أنا هون إذا احتجتني. يومك سعيد!','Okay, I’m here when you need me. Have a great day!'))}
+  let cmd=t;if(V.mode==='loop'&&S.profile.voice.wake&&!VM.on){const m=WAKE.exec(t);if(!m)return relisten();cmd=t.slice(m.index+m[0].length).trim();if(!cmd){Snd.play('listen',true);return relisten()}}
+  if(V.mode==='ptt')V.mode='off';V.state='busy';if(VM.on){VM.phase='thinking';renderVM()}else if(tab!=='z'){tab='z';render()}else renderVbar();
+  await ask(cmd,{voice:true});V.state='idle';VM.phase='idle';if(V.mode==='loop')relisten();else renderVbar();renderVM()}
+function relisten(){if(V.mode!=='loop')return;if(VM.on)VM.heard='';if(ENG.kind==='cap'||V.fails>1){V.needTap=true;renderVbar();return}setTimeout(()=>{if(V.mode==='loop'&&V.state==='idle')listen('loop')},400)}
+async function stopAll(){const was=V.mode!=='off'||V.state!=='idle';V.mode='off';V.needTap=false;clearTimeout(V.timer);clearTimeout(V.wd);if(V.state==='listening'||V.state==='starting'){V.state='stopping';try{await ENG.stop()}catch(e){}}V.state='idle';V.buf='';V.live='';try{TTS&&TTS.stop()}catch(e){}renderVbar();if(was)Snd.play('stop',true)}
+
+/* ---------- voice mode: hands-free conversation ---------- */
+const VM={on:false,phase:'idle',heard:'',reply:'',lock:null};
+function vmHTML(){const ph=VM.phase==='speaking'?'speaking':VM.phase==='thinking'?'thinking':(V.state==='listening'?'listening':V.state==='starting'?'starting':V.needTap?'tap':'idle');
+  const label={listening:L('أسمعك…','Listening…'),starting:L('لحظة…','One moment…'),thinking:L('زغلول يفكر…','Thinking…'),speaking:L('زغلول يتكلم — اضغط لتقاطعه','Speaking — tap to interrupt'),tap:L('اضغط الدائرة وتكلم','Tap the circle and talk'),idle:L('اضغط الدائرة وتكلم','Tap the circle and talk')}[ph];
+  return`<div class="vm-top"><span class="eyebrow" style="color:#C9A46A">${L('محادثة صوتية','Voice mode')}</span><button class="vm-x" data-act="vmClose" aria-label="${L('إنهاء','End')}">${ic('x')}</button></div>
+  <button class="vm-orb ${ph}" data-act="vmOrb" aria-label="${label}"><span class="ring r1"></span><span class="ring r2"></span><span class="core">${BIRD}</span></button>
+  <div class="vm-label">${label}</div>
+  <div class="vm-cap">${VM.heard||V.live?`<div class="you">${esc((VM.heard||'')+' '+(V.live||''))}</div>`:''}${VM.reply?`<div class="him">${esc(VM.reply.length>420?VM.reply.slice(0,420)+'…':VM.reply)}</div>`:`<div class="him mute">${L('جرّب: «شو عندي اليوم؟» · «ذكرني أتصل بأمي بكرا 7 المسا» · «رتّب يومي»','Try: “What do I have today?” · “Remind me to call mum tomorrow 7pm” · “Plan my day”')}</div>`}</div>
+  <div class="vm-bot"><button class="btn sm" style="background:rgb(255 255 255/.1);color:#F5EFE6" data-act="vmKeyboard">${L('اكتب بدل الصوت','Type instead')}</button></div>`}
+function renderVM(){const el=$('#vm');if(!el)return;if(!VM.on){el.hidden=true;el.innerHTML='';return}el.hidden=false;el.innerHTML=vmHTML()}
+async function openVoiceMode(){VM.on=true;VM.heard='';VM.reply='';VM.phase='idle';renderVM();Snd.unlock();
+  try{if(navigator.wakeLock)VM.lock=await navigator.wakeLock.request('screen')}catch(e){}
+  if(!ENG){VM.reply=L('التعرف على الصوت غير متاح هنا. استخدم زر 🎙 في لوحة المفاتيح، أو فعّل Siri والإملاء من الإعدادات.','Speech recognition isn’t available here. Use the keyboard 🎙, or enable Siri & Dictation in Settings.');renderVM();return}
+  const hi=L(`هلا! ${new Date().getHours()<12?'صباح الخير':'مسا الخير'}، شو بتحب أعمل لك؟`,`Hi! What can I do for you?`);
+  if(TTS){VM.phase='speaking';VM.reply=hi;renderVM();await speakClean(hi);VM.phase='idle'}
+  if(VM.on)listen('loop')}
+async function closeVoiceMode(say){if(say&&TTS){VM.phase='speaking';VM.reply=say;renderVM();await speakClean(say)}VM.on=false;await stopAll();try{VM.lock&&VM.lock.release()}catch(e){}VM.lock=null;renderVM();render()}
+const cleanForSpeech=t=>String(t).replace(/[•✓✔⚠️🔥🌿🕊️💪🎙🌙]/gu,'').replace(/[\u{1F300}-\u{1FAFF}]/gu,'').replace(/\n+/g,'. ').replace(/\s*·\s*/g,'، ').replace(/[«»“”"]/g,'').replace(/\s{2,}/g,' ').trim();
+async function speakClean(text){return speak(cleanForSpeech(text))}
+
+/* ---------- voice notes (recorded audio, kept on this device) ---------- */
+const VN={rec:null,chunks:[],t0:0,stream:null};
+const IDB={p:null,db(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('zaghloul',1);r.onupgradeneeded=()=>r.result.createObjectStore('notes');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+  async put(k,v){const d=await this.db();return new Promise((res,rej)=>{const tx=d.transaction('notes','readwrite');tx.objectStore('notes').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error)})},
+  async get(k){const d=await this.db();return new Promise((res,rej)=>{const q=d.transaction('notes').objectStore('notes').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}};
+async function recNote(){if(VN.rec){VN.rec.stop();return}
+  if(!navigator.mediaDevices||!window.MediaRecorder){toast(L('تسجيل الصوت غير متاح هنا','Recording isn’t available here'),STANDALONE?'':L('جرّبه في نسخة الآيفون المستقلة','Try it in the standalone iPhone app'));return}
+  await stopAll();
+  try{VN.stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){toast(L('اسمح باستخدام الميكروفون','Allow the microphone'),L('الإعدادات ← Safari ← الميكروفون','Settings → Safari → Microphone'));return}
+  const mime=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m))||'';
+  VN.rec=new MediaRecorder(VN.stream,mime?{mimeType:mime}:undefined);VN.chunks=[];VN.t0=Date.now();
+  VN.rec.ondataavailable=e=>{if(e.data&&e.data.size)VN.chunks.push(e.data)};
+  VN.rec.onstop=async()=>{$('#toast').innerHTML='';VN.stream.getTracks().forEach(t=>t.stop());const type=VN.rec.mimeType||mime||'audio/mp4';const blob=new Blob(VN.chunks,{type});VN.rec=null;
+    const dur=Math.max(1,Math.round((Date.now()-VN.t0)/1000));const id='vn'+uidv();
+    try{await IDB.put(id,blob)}catch(e){toast(L('ما قدرت أحفظ المذكرة','Couldn’t save the note'));render();return}
+    S.notes=S.notes||[];S.notes.push({id,at:Date.now(),dur});
+    S.chat.push({role:'user',content:'',note:{id,dur}});
+    S.chat.push({role:'assistant',content:L(`حفظت مذكرتك الصوتية (${dur} ث) على جهازك 🎙. تبيني أحولها لمهمة أو تذكير؟`,`Saved your ${dur}s voice note on this device 🎙. Turn it into a task or reminder?`),cards:[],acts:[{act:'noteTask',id,l:L('مهمة اليوم','Task today')},{act:'noteRemind',id,l:L('ذكرني بكرة 9 ص','Remind me tomorrow 9am')}]});
+    save();Snd.play('done',true);render()};
+  VN.rec.start();Snd.play('listen',true);render();toast(L('جاري التسجيل…','Recording…'),L('اضغط الزر مرة ثانية للإيقاف','Tap the button again to stop'))}
+async function playNote(id){try{const b=await IDB.get(id);if(!b){toast(L('المذكرة غير موجودة على هذا الجهاز','Note not on this device'));return}const a=new Audio(URL.createObjectURL(b));await a.play()}catch(e){toast(L('ما قدرت أشغل المذكرة','Couldn’t play the note'))}}
 function fabHTML(){return`<button class="fab" data-act="fabTalk" aria-label="${L('كلّم زغلول بالصوت','Talk to Zaghloul')}">${ic('mic')}</button>`}
 
 /* ---------- clubs & courses ---------- */
@@ -1352,11 +1523,25 @@ const A={
   fComm:el=>{UI.disc.maxCommute=+el.dataset.k;reSheet();render()},fLang:el=>{UI.disc.lang=el.dataset.k;reSheet();render()},fSoc:el=>{UI.disc.social=el.dataset.k;reSheet();render()},fMode:el=>{UI.disc.mode=el.dataset.k;reSheet();render()},
   resetFilters:()=>{UI.disc={when:'any',price:'any',cats:[],near:'any',radius:12,lang:'any',social:'',mode:'any',q:'',maxCommute:0,from:'',to:''};reSheet();render()},
   chip:el=>{const v=el.textContent.trim();ask(v)},
-  mic:()=>{if(V.mode==='ptt')return stopVoice();if(V.mode==='wake'){stopVoice();return}startVoice('ptt')},
-  wake:()=>{if(V.mode==='wake')return stopVoice();if(V.mode==='ptt')return;startVoice('wake');if(DICT)toast(L('وضع «أوكي زغلول» شغّال','“OK Zaghloul” is on'),L('قل «أوكي زغلول» ثم طلبك','Say “OK Zaghloul”, then your request'))},
-  voiceStop:()=>stopVoice(),
-  importData:()=>{const v=($('#impTxt')||{}).value||'';try{const d=JSON.parse(v);if(!d||d.v!==1||!d.profile)throw 0;localStorage.setItem(KEY,JSON.stringify(d));load();d.profile.onboarded=true;render();toast(L('تم استيراد بياناتك ✓','Data imported ✓'))}catch(e){toast(L('النص ليس بيانات زغلول صالحة','That isn’t valid Zaghloul data'))}},
-  fabTalk:()=>{tab='z';render();if(DICT)startVoice('ptt');else voiceFallback()},
+  mic:()=>{if(V.state==='listening'){if(ENG&&ENG.continuous||V.mode==='ptt')return endUtterance();return stopAll()}if(V.state==='starting'||V.mode!=='off')return stopAll();listen('ptt')},
+  convo:()=>openVoiceMode(),
+  vmClose:()=>closeVoiceMode(),
+  vmOrb:()=>{if(VM.phase==='speaking'){try{TTS&&TTS.stop()}catch(e){}VM.phase='idle';V.mode='loop';V.state='idle';listen('loop');return}if(V.state==='listening'){endUtterance();return}V.mode='loop';V.needTap=false;listen('loop')},
+  vmKeyboard:()=>{closeVoiceMode();tab='z';render();const c=$('#cin');if(c)c.focus()},
+  tapTalk:()=>{V.needTap=false;listen(V.mode==='loop'?'loop':'ptt')},
+  voiceStop:()=>stopAll(),
+  retryMic:()=>{closeSheet();listen('ptt')},
+  kbDictate:()=>{closeSheet();voiceFallback()},
+  fabTalk:()=>{tab='z';render();openVoiceMode()},
+  recNote:()=>recNote(),
+  playNote:el=>playNote(el.dataset.id),
+  noteTask:el=>{const n=(S.notes||[]).find(x=>x.id===el.dataset.id);const k=addTask({title:L('🎙 مذكرة صوتية','🎙 Voice note')+' '+fmtD(new Date(n?n.at:Date.now()),{day:'numeric',month:'short'}),date:today(),time:null,dur:15,priority:'mid'});k.noteId=el.dataset.id;save();Snd.play('done');toast(L('أضفتها كمهمة اليوم ✓','Added as a task today ✓'))},
+  noteRemind:el=>{const k=addTask({title:L('🎙 راجع مذكرتك الصوتية','🎙 Review your voice note'),date:C.addDays(today(),1),time:'09:00',dur:15,priority:'mid'});k.noteId=el.dataset.id;save();Snd.play('done');toast(L('بذكرك بكرة 9 ص ✓','I’ll remind you tomorrow 9am ✓'))},
+  taskMenuQuick:el=>{const t=S.tasks.find(x=>x.id===el.dataset.id);if(t)openS(()=>taskSheet(t))},
+  energyLow:()=>ask(L('خطط يومي طاقتي منخفضة','plan my day low energy')),
+  gotoClubs:()=>{tab='discover';UI.dmode='clubs';render()},
+  aiSave:()=>{AI.key=(($('#aiKey')||{}).value||'').trim();AI.model=($('#aiModel')||{}).value||AI.model;try{localStorage.setItem('zaghloul.ai',JSON.stringify(AI))}catch(e){}toast(AI.key?L('حفظت المفتاح على هذا الجهاز ✓','Key saved on this device ✓'):L('أزلت المفتاح','Key removed'));render()},
+  aiTest:async()=>{const o=$('#aiOut');if(o)o.textContent=L('جاري الاختبار…','Testing…');try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AI.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:AI.model,max_tokens:30,messages:[{role:'user',content:'Say hi in Arabic in 3 words.'}]})});const d=await r.json();if(o)o.textContent=r.ok?L('يعمل ✓ ','Works ✓ ')+(d.content&&d.content[0]&&d.content[0].text||''):L('خطأ: ','Error: ')+(d.error&&d.error.message||r.status)}catch(e){if(o)o.textContent=L('تعذر الاتصال — تأكد من الإنترنت','Couldn’t connect — check your internet')}},
   dMode:el=>{UI.dmode=el.dataset.k;render()},
   clubRemind:el=>{const c=CLUBS.find(x=>x.id===el.dataset.id);const next=C.nextNth(today(),c.dow,c.nth||null);addTask({title:ar()?c.t[0]:c.t[1],date:next,time:c.time,dur:c.dur||60,priority:'mid',cat:'social',recur:c.nth?null:'weekly'});Snd.play('done');toast(L('أضفت التذكير ✓','Reminder added ✓'),`${dayL(next)} · ${fmtT(c.time)}`)},
   setTone:el=>{S.profile.notif.tone=el.dataset.k;save();Snd.play('notify',true);render()},
@@ -1429,27 +1614,15 @@ if(!Object.keys(S.fired).length){const n=new Date();C.buildSchedule(S,EV,n,36).f
 tick();setInterval(tick,30000);
 setInterval(()=>{const pc=$('#pclock');if(pc&&S.focus&&S.focus.running){const l=Math.max(0,S.focus.end-Date.now());pc.textContent=C.pad(Math.floor(l/60000))+':'+C.pad(Math.floor(l%60000/1000))}},1000);
 let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();load();render()}else if(tab==='today'&&$('#sheet').hidden&&document.activeElement.tagName!=='INPUT')drawRibbon()},60000);
-function makeWebDict(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R)return null;let rec=null,want=false;const h={};
-  return{onPartial(f){h.p=f},onFinal(f){h.f=f},onState(f){h.s=f},
-   start(){return new Promise((res,rej)=>{try{rec=new R();rec.lang=S.profile.lang==='en'?'en-US':'ar-SA';rec.interimResults=true;rec.continuous=true;want=true;
-     rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i],t=r[0].transcript;if(r.isFinal){h.f&&h.f({text:t})}else{h.p&&h.p({text:t})}}};
-     rec.onstart=()=>{h.s&&h.s({state:'listening'});res()};
-     rec.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){want=false;rej({code:'not_granted'})}};
-     rec.onend=()=>{if(want&&V.mode==='wake'){try{rec.start();return}catch(e){}}want=false;h.s&&h.s({state:'idle',reason:'stopped'})};
-     rec.start()}catch(e){rej({code:'unavailable'})}})},
-   stop(){want=false;return new Promise(res=>{if(!rec)return res();const r=rec;rec=null;const done=()=>{h.s&&h.s({state:'idle',reason:'stopped'});res()};r.onend=done;try{r.stop()}catch(e){done()}setTimeout(res,1500)})}}}
-function makeWebTTS(){if(!('speechSynthesis'in window))return null;return{speak(text,o={}){return new Promise((res,rej)=>{const u=new SpeechSynthesisUtterance(text);u.lang=o.language==='ar'?'ar-SA':'en-US';const v=speechSynthesis.getVoices().find(x=>x.lang&&x.lang.slice(0,2)===u.lang.slice(0,2));if(v)u.voice=v;u.rate=1;u.onend=res;u.onerror=()=>rej({code:'failed'});speechSynthesis.cancel();speechSynthesis.speak(u)})},stop(){speechSynthesis.cancel()}}}
+function bestVoice(lang){const vs=speechSynthesis.getVoices().filter(x=>x.lang&&x.lang.slice(0,2)===lang);const sc=v=>(/premium|enhanced|siri|neural/i.test(v.name)?4:0)+(/maged|majed|tarik|hamed|laila|mariam|samantha|ava|daniel/i.test(v.name)?2:0)+(v.localService?1:0)+(/SA|QA|AE/.test(v.lang)?1:0);return vs.sort((a,b)=>sc(b)-sc(a))[0]}
+try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+function makeWebTTS(){if(!('speechSynthesis'in window))return null;return{speak(text,o={}){return new Promise(res=>{const u=new SpeechSynthesisUtterance(text);u.lang=o.language==='ar'?'ar-SA':'en-US';const v=bestVoice(u.lang.slice(0,2));if(v){u.voice=v;u.lang=v.lang}u.rate=o.language==='ar'?1:1.02;u.onend=res;u.onerror=res;speechSynthesis.cancel();speechSynthesis.speak(u);setTimeout(res,Math.min(60000,1500+text.length*90))})},stop(){try{speechSynthesis.cancel()}catch(e){}}}}
 const webDL={save({filename,data}){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=filename;document.body.appendChild(a);a.click();a.remove();return Promise.resolve()}};
 (async()=>{for(let i=0;i<40&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,100));
-  if(!window.claude||!window.claude.use){STANDALONE=true;DICT=makeWebDict();TTS=makeWebTTS();DL=webDL;
-    if(DICT){DICT.onPartial(({text})=>{V.live=text||'';if(V.mode==='ptt'){const c=$('#cin');if(c)c.value=(V.buf?V.buf+' ':'')+text}renderVbar()});DICT.onFinal(({text})=>{V.live='';onVoiceFinal(text)});
-      DICT.onState(({state})=>{if(state==='idle'&&V.mode!=='off'){if(V.mode==='ptt'&&V.buf.trim()){const t=V.buf.trim();V.mode='off';V.buf='';const c=$('#cin');if(c)c.value='';renderVbar();ask(t,{voice:true})}else{V.mode='off';renderVbar()}}})}
-    if($('#sheet').hidden)render();else reSheet();return}const use=n=>window.claude.use(n).catch(()=>null);
+  if(!window.claude||!window.claude.use){STANDALONE=true;ENG=engWeb();bindEng();TTS=makeWebTTS();DL=webDL;if($('#sheet').hidden)render();else reSheet();return}
+  const use=n=>window.claude.use(n).catch(()=>null);
   const[db,user,sample,dict,tts,dl]=await Promise.all([use('db'),use('user'),use('sample'),use('dictation'),use('tts'),use('downloads')]);
-  SAMPLE=sample;TTS=tts;DL=dl;DICT=dict;
-  if(DICT){DICT.onPartial(({text})=>{V.live=text||'';if(V.mode==='ptt'){const c=$('#cin');if(c)c.value=(V.buf?V.buf+' ':'')+text}renderVbar()});
-    DICT.onFinal(({text})=>{V.live='';onVoiceFinal(text)});
-    DICT.onState(({state,reason})=>{if(state==='idle'&&V.mode!=='off'){if(V.mode==='ptt'&&V.buf.trim()){const t=V.buf.trim();V.mode='off';V.buf='';const c=$('#cin');if(c)c.value='';renderVbar();ask(t,{voice:true})}else{V.mode='off';renderVbar()}}})}
+  SAMPLE=sample;TTS=tts;DL=dl;DICT=dict;ENG=dict?engCap(dict):null;bindEng();
   if(db&&user){try{UID=await user.id();DB=UID?db:null}catch(e){}}
   if(DB&&S.profile.privacy.sync)cloudLoad();
   if($('#sheet').hidden)render();else reSheet();
