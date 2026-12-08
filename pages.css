@@ -1,0 +1,15 @@
+:root{color-scheme:light dark;--bg:light-dark(#F5EFE6,#0E1730);--paper:light-dark(#FCF9F4,#15213D);--ink:light-dark(#1B2A4A,#F3EEE6);--mute:light-dark(#6E7183,#A8B0C4);--line:light-dark(#E6DBCC,#2A3A5E);--clay:light-dark(#9E5D38,#E0A47C)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 'Tajawal','Montserrat',system-ui,sans-serif;padding:calc(16px + env(safe-area-inset-top)) 18px calc(30px + env(safe-area-inset-bottom))}
+.wrap{max-width:640px;margin:0 auto;display:grid;gap:16px}
+header{display:flex;align-items:center;gap:12px}header img{width:52px;height:52px;border-radius:14px}header h1{font-size:24px;margin:0}
+.tabs{display:flex;gap:6px;background:light-dark(#F0E7DB,#1E2C4C);padding:4px;border-radius:14px}
+.tabs label{flex:1;text-align:center;padding:8px;border-radius:10px;cursor:pointer;font-weight:600}
+input[name=lg]{position:absolute;opacity:0}
+#l-ar:checked~.tabs label[for=l-ar],#l-en:checked~.tabs label[for=l-en],#l-fr:checked~.tabs label[for=l-fr]{background:var(--paper);box-shadow:0 2px 8px rgb(0 0 0/.08)}
+.lg{display:none}#l-ar:checked~.lg.ar,#l-en:checked~.lg.en,#l-fr:checked~.lg.fr{display:grid;gap:14px}
+.lg.ar{direction:rtl}.lg.en,.lg.fr{direction:ltr;font-family:'Montserrat',system-ui,sans-serif}
+.card{background:var(--paper);border-radius:20px;padding:18px;box-shadow:0 10px 30px -18px rgb(27 42 74/.4)}
+.card h2{font-size:18px;margin:0 0 8px}.card p,.card li{margin:0}ul,ol{margin:0;padding-inline-start:22px;display:grid;gap:6px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start}.num{width:40px;height:40px;border-radius:50%;background:#1B2A4A;color:#F5EFE6;display:grid;place-items:center;font-weight:700;box-shadow:0 0 0 2px #C9A46A}
+.shot{margin-top:10px;border-radius:16px;overflow:hidden;border:1px solid var(--line)}.shot svg{display:block;width:100%;height:auto}
+a{color:var(--clay);font-weight:700}.mute{color:var(--mute);font-size:14px}.btn{display:block;text-align:center;background:#1B2A4A;color:#F5EFE6;border-radius:16px;padding:14px;text-decoration:none}
